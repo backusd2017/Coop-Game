@@ -1,0 +1,21 @@
+# Godot 4
+.godot/
+*.translation
+*.tmp
+
+# Exports / builds
+/builds/
+/exports/
+export_credentials.cfg
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Art source files stay out of the repo (see docs/ASSET_SWAP_GUIDE.md §11)
+*.blend
+*.blend1
+/art_source/

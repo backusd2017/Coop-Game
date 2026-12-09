@@ -1,0 +1,22 @@
+# Normalize line endings (Godot writes LF)
+* text=auto eol=lf
+
+# Godot text resources
+*.gd     text eol=lf
+*.tscn   text eol=lf
+*.tres   text eol=lf
+*.godot  text eol=lf
+*.gdshader text eol=lf
+*.json   text eol=lf
+*.cfg    text eol=lf
+
+# Binary assets (switch to Git LFS when real art lands — see docs/ASSET_SWAP_GUIDE.md §11)
+*.glb  binary
+*.fbx  binary
+*.png  binary
+*.jpg  binary
+*.exr  binary
+*.wav  binary
+*.ogg  binary
+*.ttf  binary
+*.otf  binary
