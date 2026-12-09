@@ -36,36 +36,42 @@ Every phase must satisfy the Definition of Done in `CLAUDE.md` §9.
 an instant character swap.
 
 ### Tasks
-- [ ] `project.godot`: Forward+, Jolt, 60 Hz, physics interpolation, layer names, canonical input
+- [x] `project.godot`: Forward+, Jolt, 60 Hz, physics interpolation, layer names, canonical input
       actions (§6 of CLAUDE.md), autoload registrations, warnings-as-errors for untyped code
-- [ ] `core/layers.gd` (`Layers`), `core/state_machine/` (`StateMachine`, `State`)
-- [ ] Autoloads (P1 scope): `Settings`, `Events`, `InputManager`, `Session`
-      (stubs for `WorldState`, `SceneManager`, `DialogueManager`, `AudioDirector`)
-- [ ] `InputManager`: joypad registry, `DeviceBinding`, per-slot `p0_*`/`p1_*` action generation,
+- [x] `core/layers.gd` (`Layers`), `core/state_machine/` (`StateMachine`, `State`)
+- [x] Autoloads (P1 scope): `Settings`, `Events`, `InputManager`, `Session`, `SceneManager`
+      (test-room boot + immediate zone load); stubs for `WorldState`, `DialogueManager`,
+      `AudioDirector`
+- [x] `InputManager`: joypad registry, `DeviceBinding`, per-slot `p0_*`/`p1_*` action generation,
       mouse-look delta, join requests on Start, disconnect detection, rumble helper
-- [ ] `CharacterIntent` + `PlayerController` (stick → world space via camera basis, input buffer)
-- [ ] `main.tscn` + `ViewportManager` + `PlayerPane`: shared World3D, SOLO / SIDE_BY_SIDE /
+- [x] `CharacterIntent` + `PlayerController` (stick → world space via camera basis, input buffer)
+- [x] `main.tscn` + `ViewportManager` + `PlayerPane`: shared World3D, SOLO / SIDE_BY_SIDE /
       STACKED layouts with tweened transitions, pane-B rendering disabled in solo,
       per-pane MSAA/scaling from Settings
-- [ ] `CameraRig`: orbit (stick + mouse), spring-arm collision, auto-recenter, `camera_reset`,
+- [x] `PlayerCamera`: orbit (stick + mouse), spring-arm collision, auto-recenter, `camera_reset`,
       interpolated follow, swap blend, per-layout camera profiles
-- [ ] Protagonist base scene + `VisualRoot` (procedural greybox animator) + Wren/Sable inherited
+- [x] Protagonist base scene + `VisualRoot` (procedural greybox animator) + Wren/Sable inherited
       scenes; states: Idle, Move, Roll, Fall, LedgeJump (auto-jump)
-- [ ] `Session`: solo/co-op mode, drop-in on Start, drop-out (pause menu + disconnect prompt),
-      instant swap with cooldown, companion placeholder (stands still / simple follow)
-- [ ] Minimal pause menu: Resume · Split orientation · Leave (P2) · Quit
-- [ ] Debug overlay (F3) + debug keys F1/F2
-- [ ] `tests/scenes/test_room_phase1.tscn`: flat ground, ramps, steps, a 1 m ledge, a gap for
+- [x] `Session`: solo/co-op mode, drop-in on Start, drop-out (pause menu + disconnect prompt),
+      instant swap with cooldown, companion placeholder (follow / hold toggle + regroup)
+- [x] Minimal pause menu: Resume · Split orientation · Leave (P2) · Quit
+- [x] Debug overlay (F3) + debug keys F1/F2
+- [x] `tests/scenes/test_room_phase1.tscn`: flat ground, ramps, steps, a 1 m ledge, a gap for
       auto-jump, pillars for camera collision, a narrow corridor
-- [ ] GUT: `DeviceBinding` action generation, `CharacterIntent` buffering, layout rect math
+- [x] GUT: `DeviceBinding` action generation, `CharacterIntent` buffering, layout rect math,
+      layers; integration test that boots `main.tscn` and drives swap, join/leave, layouts,
+      auto-jump, ramps/stairs/slopes and the companion with simulated input
 
 ### Manual test checklist (handed over at end of phase)
-- Solo with keyboard/mouse: move, orbit, roll, camera collision on pillars, auto-jump the gap
+- Solo with keyboard/mouse: move, orbit, roll, camera collision on pillars, auto-jump the 2 m gap,
+  drop into the 4.5 m gap, ramps / stairs / 30° slope climbable, 50° slope not
 - Solo with a gamepad: same, analog walk ↔ run feels smooth
-- RB / Tab swaps character instantly; camera blends; the other character stays/follows
+- RB / Tab swaps character instantly; camera blends; the other character follows
+- LB / G toggles the companion between follow and hold
 - Press Start on the 2nd pad → split screen appears, P2 controls the other character
 - Each pad only moves its own character; keyboard still controls P1
 - Pause → toggle side-by-side ↔ stacked; both cameras reframe sensibly
+- Pause → Leave game (P2) → fullscreen, AI takes over
 - Unplug P2's pad → reconnect prompt → continue solo → fullscreen, AI takes over
 - Frame-rate stays smooth at 144 Hz and 60 Hz (physics interpolation)
 

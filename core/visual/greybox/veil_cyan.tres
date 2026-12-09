@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "veil_cyan"
+transparency = 1
+albedo_color = Color(0.2471, 0.8784, 0.8157, 0.45)
+roughness = 0.3
+emission_enabled = true
+emission = Color(0.2471, 0.8784, 0.8157, 1.0)
+emission_energy_multiplier = 1.2

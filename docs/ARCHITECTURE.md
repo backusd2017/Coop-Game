@@ -67,8 +67,8 @@ flowchart TB
   Session -->|binds slot → character| PC0 & PC1
   PC0 & PC1 -->|CharacterIntent| Party
   SceneManager -->|instances| ZS
-  PA -->|CameraRig follows| Party
-  PB -->|CameraRig follows| Party
+  PA -->|PlayerCamera follows| Party
+  PB -->|PlayerCamera follows| Party
 ```
 
 ---
@@ -102,15 +102,20 @@ Registered in this order (later ones may depend on earlier ones in `_ready`):
 |---|------|--------|----------------|---------|
 | 1 | `Settings` | `autoload/settings.gd` | User settings persisted to `user://settings.cfg` (split orientation, lock-on hold/toggle, invert-Y & sensitivity per slot, Dread FX intensity, render scale, rumble). | `get_value(key)`, `set_value(key, v)`, `setting_changed` |
 | 2 | `Events` | `autoload/events.gd` | Global signal bus for cross-cutting events only (§16). No state, no methods. | signals only |
-| 3 | `InputManager` | `autoload/input_manager.gd` | Joypad registry, `DeviceBinding` per slot, generation of `p0_*`/`p1_*` actions, join detection, disconnect handling, mouse-delta accumulation, rumble, button-glyph family. The **only** place that handles raw `InputEvent`s. | `get_binding(slot)`, `assign(slot, binding)`, `get_look_delta(slot)`, `action_name(slot, action)`, `rumble(slot, weak, strong, dur)` |
+| 3 | `InputManager` | `autoload/input_manager.gd` | Joypad registry, `DeviceBinding` per slot, generation of `p0_*`/`p1_*` actions, join detection, disconnect handling, mouse-delta accumulation, rumble, button-glyph family. The **only** place that handles raw `InputEvent`s. | `get_binding(slot)`, `assign(slot, binding)`, `reset_to_solo()`, `is_pressed(slot, action)` / `is_just_pressed(slot, action)`, `consume_mouse_delta(slot)`, `action_name(slot, action)`, `rumble(slot, weak, strong, dur)` |
 | 4 | `WorldState` | `autoload/world_state.gd` | Flags, inventory, quest stages, per-character persistent stats, persistent-object states, save/load. | §17 |
-| 5 | `Session` | `autoload/session.gd` | Game mode (SOLO / CO_OP), party references, slot → character control map, swap, join/leave orchestration, downed/revive & game-over rules. | `mode`, `party`, `get_controlled(slot)`, `swap_active()`, `join(slot, binding)`, `leave(slot)` |
-| 6 | `SceneManager` | `autoload/scene_manager.gd` | Zone registry, threaded loading, fade, zone instancing into `WorldHost/ZoneSlot`, spawn placement. | `change_zone(zone_id, spawn_id)`, `current_zone` |
+| 5 | `Session` | `autoload/session.gd` | Game mode (SOLO / CO_OP), party references, slot → character control map, swap, join/leave orchestration, downed/revive & game-over rules. | `mode`, `party`, `get_controlled(slot)`, `request_swap(slot)`, `companion_command(slot)`, `join(pad)`, `leave(slot)` |
+| 6 | `SceneManager` | `autoload/scene_manager.gd` | Zone registry, threaded loading, fade, zone instancing into `WorldHost/ZoneSlot`, spawn placement. P1: `request_boot(path)`, `load_zone_immediate(path, spawn_id)`. P4: `change_zone(zone_id, spawn_id)`, `current_zone` |
 | 7 | `DialogueManager` | `autoload/dialogue_manager.gd` | Loads/caches dialogue JSON → `DialogueGraph`, runs conversations per slot, applies actions, chooses Dread variants. | `start(slot, conversation_id, speaker)`, `advance(slot)`, `choose(slot, idx)` |
 | 8 | `AudioDirector` | `autoload/audio_director.gd` | Music crossfades per zone, Dread-layered stems, global SFX one-shots. | `play_zone_music(zone)`, `set_dread_mix(t)` |
 
-`Main` registers its `WorldHost` and `ViewportManager` with `SceneManager`/`Session` on `_ready`
-(`SceneManager.register_world_host(host)`), so autoloads never search the tree.
+`Main` registers itself with the autoloads on `_ready` — `SceneManager.register_world_host(zone_slot)`
+and `Session.register(party, controllers)` — so autoloads never search the tree.
+`Session.register` also resets device routing to solo, so a fresh `Main` (restart, test run)
+never inherits a stale co-op binding.
+
+`InputManager`, `Session` and `Settings` run with `PROCESS_MODE_ALWAYS` (they must hear Start and
+reconnects while the tree is paused).
 
 ---
 
@@ -121,52 +126,70 @@ Main (Node)                                   main/main.gd
 ├── ViewportManager (Control, full rect)      main/viewport_manager.gd
 │   ├── PaneA (Control)                       main/player_pane.gd  [slot 0 / solo]
 │   │   ├── SubViewportContainer              stretch=true, mouse_filter=IGNORE,
-│   │   │   │                                 material = dread/dread_post.gdshader
+│   │   │   │                                 (P3) material = dread/dread_post.gdshader
 │   │   │   └── SubViewport                   ← owns the shared World3D
 │   │   │       ├── WorldHost (Node3D)
 │   │   │       │   ├── ZoneSlot (Node3D)     ← SceneManager instances zones here
 │   │   │       │   └── Party (Node3D)        ← Wren & Sable (persistent)
-│   │   │       └── CameraRig                 camera/player_camera.tscn
-│   │   └── PlayerHUD (Control overlay)       ui/hud/player_hud.tscn
+│   │   │       └── PlayerCamera              camera/player_camera.tscn
+│   │   └── PlayerHUD (Control overlay)       ui/hud/player_hud.gd (built in code)
 │   ├── PaneB (Control)                       [slot 1]
 │   │   ├── SubViewportContainer              same shader material (own instance)
 │   │   │   └── SubViewport                   world_3d = PaneA SubViewport.find_world_3d()
-│   │   │       └── CameraRig
+│   │   │       └── PlayerCamera
 │   │   └── PlayerHUD
 │   └── Divider (ColorRect)                   thin storybook-ink line between panes
 ├── PlayerController0 (Node)                  input/player_controller.gd
 ├── PlayerController1 (Node)
 ├── GlobalUI (CanvasLayer, layer 10)
-│   ├── PauseMenu                             ui/menus/pause_menu.tscn
-│   ├── JoinToast                             "Press Start to join"
-│   ├── ReconnectPrompt
-│   └── TransitionFader                       full-screen fade for zone changes
-└── DebugOverlay (CanvasLayer, layer 50)      debug builds only
+│   ├── Toast                                 ui/menus/toast.gd — join/leave/swap messages
+│   ├── ReconnectPrompt                       ui/menus/reconnect_prompt.gd
+│   ├── PauseMenu                             ui/menus/pause_menu.gd
+│   └── TransitionFader                       (P4) full-screen fade for zone changes
+└── DebugOverlay (CanvasLayer, layer 50)      ui/debug/debug_overlay.gd — F3, debug builds only
 ```
 
 ### 4.1 Layouts
 
 | Layout | Pane A | Pane B | Pane B SubViewport |
 |--------|--------|--------|--------------------|
-| `SOLO` | full rect | hidden | `render_target_update_mode = UPDATE_DISABLED` (zero cost) |
-| `SPLIT_SIDE_BY_SIDE` (default; "vertical split" — divided by a vertical line) | left half | right half | `UPDATE_ALWAYS` |
-| `SPLIT_STACKED` ("horizontal split") | top half | bottom half | `UPDATE_ALWAYS` |
+| `SOLO` | full rect | hidden | container hidden → Godot stops updating its SubViewport (zero cost); 3D audio listener off |
+| `SIDE_BY_SIDE` (default; "vertical split" — divided by a vertical line) | left half | right half | updating; listener on |
+| `STACKED` ("horizontal split") | top half | bottom half | updating; listener on |
 
 - Layout changes tween pane rects over 0.35 s (cozy, not jarring). Orientation persists in
   `Settings` and is toggled from the pause menu.
-- Each layout applies a **camera layout profile** (FOV, `keep_aspect`, distance multiplier) so a
-  tall-narrow pane isn't claustrophobic and a wide-short pane isn't fish-eyed. Tuned in Phase 1.
+- Each layout applies a **camera layout profile** (`keep_aspect`, FOV, distance multiplier) so a
+  tall-narrow pane isn't claustrophobic and a wide-short pane isn't fish-eyed:
 
-### 4.2 Why this shape
+  | Layout | `keep_aspect` | FOV | Distance × (base 4.6 m) |
+  |--------|---------------|-----|--------------------------|
+  | `SOLO` | KEEP_HEIGHT | 70° | 1.0 |
+  | `SIDE_BY_SIDE` | KEEP_HEIGHT | 74° | 1.12 |
+  | `STACKED` | KEEP_WIDTH | 96° (horizontal) | 0.95 |
+- Rect math is pure (`main/split_layout.gd`, `SplitLayout`) and unit-tested; during the SOLO
+  transition pane B collapses toward its edge and is deactivated when the tween ends.
+- Per-pane render settings (`msaa_3d`, `scaling_3d_scale` with FSR below 1.0) come from `Settings`.
+
+### 4.2 Process modes & pausing
+- `ViewportManager`, `GlobalUI` and its children are `PROCESS_MODE_ALWAYS`, so layout tweens,
+  toasts, the pause menu and the reconnect prompt keep running while the tree is paused.
+- Each pane's `SubViewport` is explicitly `PROCESS_MODE_PAUSABLE`, so the *world* (zone, party,
+  cameras) stops when paused even though its ancestors run ALWAYS.
+- Pausing: `pause` on any active slot opens `PauseMenu` (`get_tree().paused = true`, mouse
+  released). The menu ignores input on its opening frame so the same press doesn't close it.
+
+### 4.3 Why this shape
 - **Shared world:** the zone and party live under Pane A's SubViewport; Pane B's SubViewport
-  points at the same `World3D`. Each `CameraRig` must sit inside the SubViewport it renders to,
-  so rigs are *not* children of the characters — they follow by script.
+  points at the same `World3D`. Each `PlayerCamera` must sit inside the SubViewport it renders to,
+  so camera rigs are *not* children of the characters — they follow by script.
 - **Per-pane post-processing for free:** the `SubViewportContainer` draws its viewport texture
   through its `material`, so the Dread shader is applied per pane with no extra passes, and the
   HUD (a sibling overlay) is never distorted.
 - **No input through viewports:** containers use `mouse_filter = IGNORE`; gameplay polls intents
   (§5), so SubViewport input propagation is irrelevant.
-- **Audio:** each Camera3D is its pane's listener; Godot mixes 3D audio across both listeners.
+- **Audio:** each pane's SubViewport has `audio_listener_enable_3d` on only while that pane is
+  active (it defaults to off for SubViewports); Godot mixes 3D audio across both listeners.
 
 ---
 
@@ -207,20 +230,33 @@ Because both humans and AI produce the same intent, the AI can do exactly what a
    - keyboard/mouse events cloned as-is (`device = -1`) **only** for the slot that owns
      keyboard/mouse. Keys and joypad buttons are different event classes, so a slot's keyboard
      events can never match another slot's pad.
-3. Mouse motion isn't an action: `InputManager._input` accumulates it and exposes
-   `get_look_delta(slot)` to whichever slot owns keyboard/mouse.
+3. Mouse motion isn't an action: `InputManager._input` accumulates `screen_relative` while the
+   mouse is captured and `consume_mouse_delta(slot)` returns it only to the slot that owns
+   keyboard/mouse.
+
+**Godot 4.7 input notes (verified by the GUT suite):**
+- Keyboard events carry `device = InputEvent.DEVICE_ID_KEYBOARD` (16), mouse events 32. Device
+  filtering is done by `InputMap` (an action event with `device = -1` matches all devices);
+  `InputEvent.is_match` ignores the device, so tests use `InputMap.event_is_action`.
+- Rebinding uses `InputMap.action_erase_events` + `action_add_event` (erasing releases held state;
+  `erase_action` does not).
+- Non-legacy `is_action_just_pressed` stays true for a frame even if the button is released in the
+  same frame, so `InputManager` suppresses `is_just_pressed` on the frame a binding changes —
+  otherwise the Start that makes Player 2 join would also pause the game for Player 1.
 
 ### 5.3 Device policy
 - **Solo:** slot 0 binding = keyboard/mouse + *every* connected joypad. Any device plays.
-- **Drop-in:** pressing `pause` (Start) on a joypad while in solo → join request. Slot 0 is
-  narrowed to keyboard/mouse + the joypad it most recently used; slot 1 gets the joining pad.
-  If slot 0 has only been using that same pad, slot 0 keeps it and the join is refused with a
-  toast ("Player 1 is using this controller").
-- **Drop-out:** "Leave Game" in pause (by slot 1) or slot 1's only pad disconnecting.
+- **Drop-in:** in solo, pressing Start on any joypad *other than the one Player 1 last played
+  on* → join request (Start on Player 1's own pad just pauses). Slot 0 is narrowed to
+  keyboard/mouse + its last-used pad; slot 1 gets the joining pad and controls the hero slot 0
+  isn't using. Debug: F2 force-joins on the best free pad, or leaves.
+- **Drop-out:** "Leave game" in the pause menu, or slot 1's only pad disconnecting.
   Disconnect → pause + `ReconnectPrompt` ("Reconnect Player 2's controller, or press A to
   continue solo"). Continue → slot 1 removed, its character handed to its `CompanionBrain`,
   layout → `SOLO`.
-- **Slot 0 disconnect:** pause + reconnect prompt; any device can resume as slot 0.
+- **Slot 0 disconnect:** if slot 0 was playing on the pad that disconnected and has no other pad,
+  pause + reconnect prompt; the next pad to connect is given to the waiting slot.
+- **New pad while solo:** added to slot 0's binding, so any device plays.
 
 ```mermaid
 sequenceDiagram
@@ -240,15 +276,16 @@ sequenceDiagram
 ```
 
 ### 5.4 Instant swap (solo)
-`swap_character` → `Session.swap_active()`:
-1. Rejected if: co-op, dialogue/cutscene/zone change active, target character is downed, or
-   swap cooldown (0.4 s) running.
+`swap_character` → `Session.request_swap(slot)`:
+1. Rejected if: co-op, not slot 0, paused, transition-locked (dialogue/cutscene/zone change),
+   target character can't take control (downed — P2), or swap cooldown (0.4 s) running.
 2. `PlayerController0` re-targets to the other character; the old character's `CompanionBrain`
-   enables. **Context rule:** if the character you left is standing on a `HoldPoint`
-   (pressure plate, lantern pedestal) it enters `HOLD_POSITION`; otherwise `FOLLOW`.
-3. Pane A's `CameraRig` re-targets with a 0.35 s positional blend (time never stops).
-4. Pane A's post-process + `cull_mask` switch to the new character's Dread & Veil state.
-5. `Events.active_character_swapped(slot, character)`.
+   enables with the new character as its leader and starts in `FOLLOW`. **(P2) Context rule:**
+   if the character you left is standing on a `HoldPoint` (pressure plate, lantern pedestal) it
+   enters `HOLD_POSITION` instead.
+3. Pane A's `PlayerCamera` re-targets with a 0.35 s positional blend (time never stops).
+4. (P3) Pane A's post-process + `cull_mask` switch to the new character's Dread & Veil state.
+5. `Events.active_character_swapped(slot, character)` + a toast ("Now playing as Sable").
 
 ---
 
@@ -333,9 +370,25 @@ stateDiagram-v2
   Downed --> Idle: revived
 ```
 
-**Movement feel targets (tuned in P1):** walk 2.2 m/s, run 5.5 m/s, accel 30 m/s², turn rate
-720°/s, gravity 22 m/s², ledge auto-jump when leaving a ledge at ≥ 4 m/s onto a landing found by
-`LedgeProbe` within 3.5 m; otherwise walk off. Climb: ledges 0.9–2.2 m high with context prompt.
+**Movement tuning (P1, in `CharacterData`):** walk 2.2 m/s, run 5.5 m/s (stick ≥ 0.55),
+accel 30 m/s², decel 40 m/s², air accel 9 m/s², turn rate 720°/s (×2.5 quick-turn past 150°),
+gravity 22 m/s², max fall 30 m/s. Roll 7.5 m/s for 0.45 s, i-frames 0.08–0.35 s, steerable
+160°/s. Ledge auto-jump when leaving a ledge at ≥ 4 m/s onto a landing `LedgeProbe` finds within
+3.5 m (up 0.5 m / down 6 m, ground normal ≥ 0.7): 5 m/s up, keeping ≥ 90 % run speed — clears a
+2 m gap, and a 3 m gap at full run. No landing found → just walk off. Climb (P2+): ledges
+0.9–2.2 m high with context prompt.
+
+**Level-geometry rules that follow from this:**
+- Floor max angle 46°: 30° slopes walk, 50° slopes block.
+- `CharacterBody3D` does not step up; anything taller than ~0.1 m is a wall. **Stairs are visual
+  steps (no collision) over an invisible ramp collider through the step nosings** — see the
+  stairs in `tests/scenes/test_room_phase1.tscn`.
+- A positive rotation about X tilts a box's −Z end up; ramps are tested by walking up them in
+  `tests/integration/test_phase1_smoke.gd`.
+
+Phase 1 implements the `Idle`, `Move`, `Roll`, `Fall` and `LedgeJump` states; the rest arrive with
+their phase. Protagonists don't collide with each other: `move_body` adds a soft separation push
+(radius 0.9 m) against the `protagonists` group.
 
 ### 6.2 Downed & revive
 - HP 0 → `Downed` (not dead). Partner holds `context_action` in `ReviveZone` for 1.5 s → revive at
@@ -349,7 +402,8 @@ stateDiagram-v2
 ## 7. Camera Rig
 
 ```
-CameraRig (Node3D, top_level)        camera/player_camera.gd
+PlayerCamera (Node3D)                camera/player_camera.gd · camera/player_camera.tscn
+│   lives inside its pane's SubViewport (not under the character)
 │   physics_interpolation_mode = OFF (updated every render frame in _process)
 └── Yaw (Node3D)
     └── Pitch (Node3D)
@@ -359,11 +413,13 @@ CameraRig (Node3D, top_level)        camera/player_camera.gd
 
 | Mode | Behaviour |
 |------|-----------|
-| `ORBIT` | Right stick / mouse orbit; soft auto-recenter behind movement after 2 s idle; pitch −60°…+40°. |
+| `ORBIT` | Right stick / mouse orbit; soft auto-recenter behind movement after 2 s without look input (1.4 rad/s); pitch −60°…+35° (default −16°); pivot 1.35 m above the feet. `camera_reset` snaps behind in 0.22 s. |
 | `LOCK_ON` | Yaw tracks the player→target line; framing point lerps 35 % toward target; distance grows with separation (3.5–7 m); letterbox bars on that pane. |
 | `PARALLEL` | Lock-on pressed with no target: snaps behind the character, character strafes forward. |
 | `CINEMATIC` | Dialogue / chest / item-get: framed shot from data (`CameraShot` resource). |
 | `SWAP_BLEND` | 0.35 s transition when its target changes. |
+
+Phase 1 implements `ORBIT` and `SWAP_BLEND`; `LOCK_ON`/`PARALLEL` arrive in P2, `CINEMATIC` in P4.
 
 - Follows `target.get_global_transform_interpolated()` for stutter-free motion.
 - `CameraHintVolume` (Area3D, `PHYS_TRIGGER`) can override distance/pitch/yaw in tight rooms.
@@ -447,6 +503,11 @@ var dread_inflicted: float      # eldritch attacks raise target Dread
 
 `CompanionBrain` drives the non-human protagonist through the same `CharacterIntent`.
 It runs its own small `StateMachine` and a priority check each 0.2 s.
+
+> **Phase 1 placeholder:** a two-mode brain — `FOLLOW` (stay ~1.2 m right / 2.6 m behind the
+> leader, walk/run/sprint to catch up, arrive radius 0.8 m) and `HOLD` (stand still), toggled by
+> `companion_command` with a toast. It **regroups** (teleports just behind the leader, on the
+> ground) when > 25 m away or stuck for 3 s. Everything below is the Phase 2 design.
 
 ```mermaid
 stateDiagram-v2
@@ -707,7 +768,7 @@ Recomputed on `sight_changed`, `tier_changed`, and camera re-target. Lights keep
 | −50 | `PlayerController`s, `CompanionBrain`s | Write intents |
 | 0 | Protagonists, enemies, props | Consume intents, move |
 | 10 | Spell entities, `SynergyResolver` follow-ups | React to post-move positions |
-| `_process` | `CameraRig`s, HUD, post-FX | Interpolated presentation |
+| `_process` | `PlayerCamera`s, HUD, post-FX | Interpolated presentation |
 
 ---
 
@@ -720,16 +781,17 @@ Recomputed on `sight_changed`, `tier_changed`, and camera re-target. Lights keep
 | `player_joined` | `slot: int, device: int` | Session | HUD, JoinToast, AudioDirector |
 | `player_left` | `slot: int` | Session | HUD |
 | `game_mode_changed` | `mode: int` | Session | ViewportManager, HUD |
-| `active_character_swapped` | `slot: int, character: Node3D` | Session | CameraRig, HUD, post-FX |
+| `active_character_swapped` | `slot: int, character: Node3D` | Session | PlayerCamera, HUD, post-FX |
 | `split_orientation_changed` | `orientation: int` | Settings→ViewportManager | camera profiles |
 | `dread_tier_changed` | `character: Node3D, old: int, new: int` | DreadComponent | AudioDirector, HallucinationDirector, NPCs |
-| `veil_sight_changed` | `character: Node3D, has_sight: bool` | VeilVision | CameraRig, HUD |
+| `veil_sight_changed` | `character: Node3D, has_sight: bool` | VeilVision | PlayerCamera, HUD |
 | `synergy_triggered` | `recipe_id: StringName, position: Vector3, casters: Array[Node3D]` | SynergyResolver | barriers, boss, HUD, stats |
 | `enemy_defeated` | `enemy_id: StringName, position: Vector3` | EnemyBase | EncounterController |
 | `boss_defeated` | `boss_id: StringName` | Hollow Verger | Zone script, WorldState |
 | `checkpoint_activated` | `lantern_id: StringName` | SanctuaryLantern | Session, WorldState |
 | `party_wiped` | — | Session | SceneManager (respawn) |
 | `slice_completed` | — | Rune gate | GlobalUI end card |
+| `toast_requested` | `text: String, slot: int` (−1 = everyone) | Session, gameplay | `Toast` |
 
 ### 16.2 Component & system signals
 
@@ -754,14 +816,17 @@ Recomputed on `sight_changed`, `tier_changed`, and camera re-target. Lights keep
 | `VeilVision` | `sight_changed` | `has_sight: bool` |
 | `VeilObject` | `state_changed` | `state: int` |
 | `PressurePlate` | `activated` / `deactivated` | — |
+| `StateMachine` | `state_changed` | `old_state: StringName, new_state: StringName` |
 | `Protagonist` | `state_changed` | `state: StringName` |
 | | `downed` / `revived` | — |
 | `VisualRoot` | `hook_finished` | `hook: StringName` |
 | `InputManager` | `join_requested` | `device: int` |
 | | `binding_changed` | `slot: int` |
-| | `slot_disconnected` | `slot: int` |
-| `Session` | `mode_changed` | `mode: int` |
-| | `control_changed` | `slot: int, character: Node3D` |
+| | `slot_disconnected` / `slot_reconnected` | `slot: int` |
+| | `joypad_connected` / `joypad_disconnected` | `device: int` |
+| `Session` | `mode_changed` | `mode: Session.Mode` |
+| | `control_changed` | `slot: int, character: Protagonist` (null = slot released) |
+| | `reconnect_required` / `reconnected` | `slot: int` |
 | `SceneManager` | `zone_change_started` | `from_id: StringName, to_id: StringName` |
 | | `zone_loaded` | `zone_id: StringName` |
 | | `zone_change_finished` | `zone_id: StringName` |
@@ -815,9 +880,17 @@ func load_game(slot: int) -> bool
   2. Fade out both panes (0.4 s); `ResourceLoader.load_threaded_request`.
   3. Persist outgoing zone's `PersistentObject`s → WorldState.
   4. Free old zone; instance new under `WorldHost/ZoneSlot`; restore persistent objects.
-  5. Find `SpawnPoint` (group `spawn_points`) with `spawn_id`; it has `MarkerA`/`MarkerB` —
-     place both protagonists, reset velocities, snap cameras behind them.
+  5. Find `SpawnPoint` (group `spawn_points`) with `spawn_id`. The slot-0 hero goes on the
+     SpawnPoint itself, the partner on its optional `PartnerMarker` child (else `partner_offset`);
+     reset velocities and interpolation, snap cameras behind them.
   6. `zone_loaded`; fade in; `zone_change_finished`; unlock.
+- **Phase 1:** `load_zone_immediate(path, spawn_id)` does steps 4–5 without fading or threading.
+- **Test rooms (F6):** a `Zone` that is the current scene on `_ready` calls
+  `SceneManager.request_boot(scene_file_path)`, which switches to `main/main.tscn`; `Main` then
+  loads that zone (`consume_boot_zone_path`). Every test room therefore runs inside the real
+  viewport manager, input and party.
+- **Kill plane:** `Zone.kill_y` (default −30 m); a protagonist below it respawns at the zone's
+  `default_spawn`.
 - **`ZoneTransition`** (Area3D, `PHYS_TRIGGER`): `target_zone`, `target_spawn`, optional
   `requirement` (Condition). Triggered by either *human-controlled* protagonist; the partner is
   brought along.
@@ -830,7 +903,7 @@ Zone (Node3D)                         world/zone.gd — exports zone_data: ZoneD
 │   ├── Unseen                        VeilObjects
 │   └── DreadReveal                   RENDER_DREAD_REVEAL decor
 ├── NavigationRegion3D                baked navmesh (companion & enemies)
-├── SpawnPoints                       SpawnPoint (id, MarkerA, MarkerB)
+├── SpawnPoints                       SpawnPoint (spawn_id, PartnerMarker)
 ├── Transitions                       ZoneTransition areas
 ├── Props                             chests, gates, lanterns, plates, blocks
 ├── Actors                            NPCs, EncounterControllers + enemies

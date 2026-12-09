@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "wren_gold"
+albedo_color = Color(0.9098, 0.7216, 0.2902, 1.0)
+roughness = 0.55

@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "npc_green"
+albedo_color = Color(0.3647, 0.6667, 0.4078, 1.0)
+roughness = 0.6

@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://camera/player_camera.gd" id="1_cam"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_arm"]
+radius = 0.25
+
+[node name="PlayerCamera" type="Node3D"]
+physics_interpolation_mode = 2
+script = ExtResource("1_cam")
+
+[node name="Yaw" type="Node3D" parent="."]
+
+[node name="Pitch" type="Node3D" parent="Yaw"]
+
+[node name="SpringArm3D" type="SpringArm3D" parent="Yaw/Pitch"]
+collision_mask = 8193
+shape = SubResource("SphereShape3D_arm")
+spring_length = 4.6
+margin = 0.2
+
+[node name="Camera3D" type="Camera3D" parent="Yaw/Pitch/SpringArm3D"]
+current = true
+fov = 70.0
+near = 0.05
+far = 500.0

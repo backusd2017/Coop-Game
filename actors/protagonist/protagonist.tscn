@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://actors/protagonist/protagonist.gd" id="1_prot"]
+[ext_resource type="Script" path="res://core/visual/visual_root.gd" id="2_visual"]
+[ext_resource type="Material" path="res://core/visual/greybox/facing_marker.tres" id="3_facing"]
+[ext_resource type="Script" path="res://core/state_machine/state_machine.gd" id="4_sm"]
+[ext_resource type="Script" path="res://actors/protagonist/states/idle.gd" id="5_idle"]
+[ext_resource type="Script" path="res://actors/protagonist/states/move.gd" id="6_move"]
+[ext_resource type="Script" path="res://actors/protagonist/states/roll.gd" id="7_roll"]
+[ext_resource type="Script" path="res://actors/protagonist/states/fall.gd" id="8_fall"]
+[ext_resource type="Script" path="res://actors/protagonist/states/ledge_jump.gd" id="9_ledge"]
+[ext_resource type="Script" path="res://actors/protagonist/ledge_probe.gd" id="10_probe"]
+[ext_resource type="Script" path="res://actors/companion/companion_brain.gd" id="11_brain"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.35
+height = 1.7
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
+radius = 0.33
+height = 1.62
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_nose"]
+top_radius = 0.0
+bottom_radius = 0.11
+height = 0.28
+
+[node name="Protagonist" type="CharacterBody3D" groups=["protagonists"]]
+collision_layer = 4
+collision_mask = 539
+floor_max_angle = 0.802851
+floor_snap_length = 0.3
+script = ExtResource("1_prot")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.85, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_visual")
+
+[node name="ModelOffset" type="Node3D" parent="VisualRoot"]
+
+[node name="GreyboxModel" type="Node3D" parent="VisualRoot/ModelOffset"]
+
+[node name="Body" type="MeshInstance3D" parent="VisualRoot/ModelOffset/GreyboxModel" groups=["greybox_tint"]]
+position = Vector3(0, 0.81, 0)
+mesh = SubResource("CapsuleMesh_body")
+
+[node name="Nose" type="MeshInstance3D" parent="VisualRoot/ModelOffset/GreyboxModel"]
+position = Vector3(0, 1.3, -0.38)
+rotation = Vector3(-1.5708, 0, 0)
+mesh = SubResource("CylinderMesh_nose")
+surface_material_override/0 = ExtResource("3_facing")
+
+[node name="Sockets" type="Node3D" parent="VisualRoot/ModelOffset/GreyboxModel"]
+
+[node name="hand_r" type="Marker3D" parent="VisualRoot/ModelOffset/GreyboxModel/Sockets"]
+position = Vector3(0.38, 0.95, -0.1)
+
+[node name="hand_l" type="Marker3D" parent="VisualRoot/ModelOffset/GreyboxModel/Sockets"]
+position = Vector3(-0.38, 0.95, -0.1)
+
+[node name="back" type="Marker3D" parent="VisualRoot/ModelOffset/GreyboxModel/Sockets"]
+position = Vector3(0, 1.2, 0.3)
+
+[node name="head" type="Marker3D" parent="VisualRoot/ModelOffset/GreyboxModel/Sockets"]
+position = Vector3(0, 1.5, 0)
+
+[node name="chest" type="Marker3D" parent="VisualRoot/ModelOffset/GreyboxModel/Sockets"]
+position = Vector3(0, 1.15, 0)
+
+[node name="cast_fx" type="Marker3D" parent="VisualRoot/ModelOffset/GreyboxModel/Sockets"]
+position = Vector3(0.38, 0.95, -0.25)
+
+[node name="feet" type="Marker3D" parent="VisualRoot/ModelOffset/GreyboxModel/Sockets"]
+
+[node name="overhead" type="Marker3D" parent="VisualRoot/ModelOffset/GreyboxModel/Sockets"]
+position = Vector3(0, 1.95, 0)
+
+[node name="Markers" type="Node3D" parent="."]
+
+[node name="LockOnPoint" type="Marker3D" parent="Markers"]
+position = Vector3(0, 1.1, 0)
+
+[node name="CastOrigin" type="Marker3D" parent="Markers"]
+position = Vector3(0, 1.2, -0.45)
+
+[node name="ReticleAnchor" type="Marker3D" parent="Markers"]
+position = Vector3(0, 2.1, 0)
+
+[node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+unique_name_in_owner = true
+script = ExtResource("4_sm")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("5_idle")
+
+[node name="Move" type="Node" parent="StateMachine"]
+script = ExtResource("6_move")
+
+[node name="Roll" type="Node" parent="StateMachine"]
+script = ExtResource("7_roll")
+
+[node name="Fall" type="Node" parent="StateMachine"]
+script = ExtResource("8_fall")
+
+[node name="LedgeJump" type="Node" parent="StateMachine"]
+script = ExtResource("9_ledge")
+air_control = 0.6
+
+[node name="LedgeProbe" type="Node3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 0.1, 0)
+script = ExtResource("10_probe")
+
+[node name="CompanionBrain" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("11_brain")

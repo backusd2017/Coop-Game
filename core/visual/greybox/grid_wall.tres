@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://core/visual/greybox/greybox_grid.gdshader" id="1_grid"]
+
+[resource]
+resource_name = "grid_wall"
+render_priority = 0
+shader = ExtResource("1_grid")
+shader_parameter/albedo = Color(0.4784, 0.4784, 0.5020, 1.0)

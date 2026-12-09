@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "boss_magenta_trim"
+albedo_color = Color(0.8392, 0.2000, 0.5176, 1.0)
+roughness = 0.5
+emission_enabled = true
+emission = Color(0.8392, 0.2000, 0.5176, 1.0)
+emission_energy_multiplier = 0.6

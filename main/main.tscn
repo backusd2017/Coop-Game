@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://main/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://actors/protagonist/wren/wren.tscn" id="2_wren"]
+[ext_resource type="PackedScene" path="res://actors/protagonist/sable/sable.tscn" id="3_sable"]
+[ext_resource type="Script" path="res://main/viewport_manager.gd" id="4_vm"]
+[ext_resource type="PackedScene" path="res://main/player_pane.tscn" id="5_pane"]
+[ext_resource type="Script" path="res://input/player_controller.gd" id="6_pc"]
+[ext_resource type="Script" path="res://ui/menus/toast.gd" id="7_toast"]
+[ext_resource type="Script" path="res://ui/menus/pause_menu.gd" id="8_pause"]
+[ext_resource type="Script" path="res://ui/menus/reconnect_prompt.gd" id="9_reconnect"]
+[ext_resource type="Script" path="res://ui/debug/debug_overlay.gd" id="10_debug"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+wren_scene = ExtResource("2_wren")
+sable_scene = ExtResource("3_sable")
+
+[node name="ViewportManager" type="Control" parent="." node_paths=PackedStringArray("pane_a", "pane_b", "divider")]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_vm")
+pane_a = NodePath("PaneA")
+pane_b = NodePath("PaneB")
+divider = NodePath("Divider")
+
+[node name="PaneA" parent="ViewportManager" instance=ExtResource("5_pane")]
+layout_mode = 0
+
+[node name="PaneB" parent="ViewportManager" instance=ExtResource("5_pane")]
+visible = false
+layout_mode = 0
+offset_left = 966.0
+offset_right = 1920.0
+
+[node name="Divider" type="ColorRect" parent="ViewportManager"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+color = Color(0.16, 0.11, 0.2, 1)
+
+[node name="PlayerController0" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_pc")
+
+[node name="PlayerController1" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_pc")
+
+[node name="GlobalUI" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 10
+
+[node name="Toast" type="Label" parent="GlobalUI"]
+unique_name_in_owner = true
+script = ExtResource("7_toast")
+
+[node name="ReconnectPrompt" type="Control" parent="GlobalUI"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("9_reconnect")
+
+[node name="PauseMenu" type="Control" parent="GlobalUI"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("8_pause")
+
+[node name="DebugOverlay" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("10_debug")

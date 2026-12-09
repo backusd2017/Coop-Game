@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "trigger_blue"
+transparency = 1
+albedo_color = Color(0.2275, 0.4824, 0.8353, 0.25)
+roughness = 0.8

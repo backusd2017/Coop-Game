@@ -14,8 +14,8 @@ Read this file first. Then read `docs/ARCHITECTURE.md` before touching gameplay 
 
 | Phase | Scope | Status |
 |------|-------|--------|
-| 0 | Architecture, conventions, plan (this doc + `docs/`) | ✅ Done — awaiting approval |
-| 1 | Core project, viewport manager (split/solo), dual-controller input, swap, movement + camera | ⏳ Not started |
+| 0 | Architecture, conventions, plan (this doc + `docs/`) | ✅ Done |
+| 1 | Core project, viewport manager (split/solo), dual-controller input, swap, movement + camera | ✅ Done — awaiting playtest feedback & approval |
 | 2 | Lock-on, melee/shield/dodge, enemy dummy, AI companion | ⏳ |
 | 3 | Magic, Dread, synergies, Veil layers | ⏳ |
 | 4 | WorldState, zones, dialogue, inventory | ⏳ |
@@ -52,14 +52,22 @@ godot --path . res://tests/scenes/test_room_phase1.tscn
 # Headless import / parse check (catches script errors without a window)
 godot --headless --path . --import --quit
 
-# Unit tests (GUT)
-godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+# All tests (GUT): unit + integration, dirs from .gutconfig.json
+godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
+
+# Boot the game headless for a few seconds (catches runtime script errors)
+godot --headless --path . --quit-after 300
 ```
+
+Tests live in `tests/unit/` (pure logic) and `tests/integration/` (boots `main.tscn` and drives it
+with simulated input via `Input.action_press` / `Input.parse_input_event`).
 
 In the editor: **F5** runs `main/main.tscn`; **F6** runs the open scene (each test room is
 self-contained and spawns its own party + viewport manager).
 
 ### Debug keys (debug builds only, `OS.is_debug_build()`)
+
+F1–F3 work from Phase 1; the others arrive with the phase that adds their system.
 
 | Key | Effect |
 |-----|--------|

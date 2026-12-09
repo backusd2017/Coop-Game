@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "enemy_crimson"
+albedo_color = Color(0.7529, 0.2235, 0.1686, 1.0)
+roughness = 0.6

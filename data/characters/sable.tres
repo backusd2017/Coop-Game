@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://actors/protagonist/character_data.gd" id="1_data"]
+[ext_resource type="Material" path="res://core/visual/greybox/sable_violet.tres" id="2_mat"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"sable"
+display_name = "Sable"
+greybox_material = ExtResource("2_mat")
