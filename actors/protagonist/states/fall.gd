@@ -21,7 +21,9 @@ func physics_update(delta: float) -> void:
 		var direction: Vector3 = actor.intent.move_world.normalized()
 		var target_speed: float = maxf(actor.speed_for_input(input_magnitude()), actor.planar_speed())
 		actor.accelerate_planar(direction * target_speed, data.air_acceleration * air_control, delta)
-		actor.face_towards(direction, data.turn_rate_deg * 0.5, delta)
+		if not actor.lock_on.is_engaged():
+			actor.face_towards(direction, data.turn_rate_deg * 0.5, delta)
+	face_lock(delta)
 	actor.apply_gravity(delta)
 	var approach: Vector3 = actor.velocity
 	actor.move_body()

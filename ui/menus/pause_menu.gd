@@ -5,6 +5,7 @@ extends Control
 var _opened_frame: int = -1
 var _resume_button: Button
 var _split_button: Button
+var _lock_button: Button
 var _leave_button: Button
 var _quit_button: Button
 var _title: Label
@@ -58,12 +59,21 @@ func _refresh() -> void:
 	var stacked: bool = Settings.get_value(&"split_orientation") == Settings.SplitOrientation.STACKED
 	_split_button.text = "Split screen: %s" % ("Stacked" if stacked else "Side-by-side")
 	_leave_button.visible = Session.is_coop()
+	var toggle: bool = Settings.get_value(&"lock_on_mode") == Settings.LockOnMode.TOGGLE
+	_lock_button.text = "Lock-on: %s" % ("Press to toggle" if toggle else "Hold the button")
 
 
 func _on_split_pressed() -> void:
 	var stacked: bool = Settings.get_value(&"split_orientation") == Settings.SplitOrientation.STACKED
 	Settings.set_value(&"split_orientation",
 			Settings.SplitOrientation.SIDE_BY_SIDE if stacked else Settings.SplitOrientation.STACKED)
+	_refresh()
+
+
+func _on_lock_pressed() -> void:
+	var toggle: bool = Settings.get_value(&"lock_on_mode") == Settings.LockOnMode.TOGGLE
+	Settings.set_value(&"lock_on_mode",
+			Settings.LockOnMode.HOLD if toggle else Settings.LockOnMode.TOGGLE)
 	_refresh()
 
 
@@ -99,6 +109,7 @@ func _build() -> void:
 
 	_resume_button = _add_button(column, "Resume", close)
 	_split_button = _add_button(column, "Split screen", _on_split_pressed)
+	_lock_button = _add_button(column, "Lock-on", _on_lock_pressed)
 	_leave_button = _add_button(column, "Leave game (Player 2)", _on_leave_pressed)
 	_quit_button = _add_button(column, "Quit to desktop", get_tree().quit)
 

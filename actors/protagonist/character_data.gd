@@ -18,6 +18,18 @@ extends Resource
 @export var gravity: float = 22.0
 @export var max_fall_speed: float = 30.0
 
+## Top speed while locked on.
+@export var strafe_speed: float = 4.4
+
+@export_group("Combat")
+## Quarter-hearts (12 = three hearts).
+@export var max_health: int = 12
+@export var combo: MeleeComboData
+## Fraction of run speed while the shield is up.
+@export var shield_speed_mult: float = 0.4
+## Walking speed (m/s) while charging a spin.
+@export var charge_speed: float = 1.8
+
 @export_group("Roll")
 @export var roll_speed: float = 7.5
 @export var roll_duration_s: float = 0.45

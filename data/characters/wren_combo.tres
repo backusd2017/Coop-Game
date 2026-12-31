@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="MeleeComboData" format=3]
+
+[ext_resource type="Script" path="res://combat/melee_combo_data.gd" id="1_combo"]
+[ext_resource type="Script" path="res://combat/attack_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="one"]
+script = ExtResource("2_step")
+
+[sub_resource type="Resource" id="two"]
+script = ExtResource("2_step")
+hook = &"attack_2"
+
+[sub_resource type="Resource" id="three"]
+script = ExtResource("2_step")
+hook = &"attack_3"
+damage = 4
+windup_s = 0.16
+active_s = 0.14
+recovery_s = 0.42
+lunge_m = 0.9
+knockback = 5
+stagger_power = 1
+
+[sub_resource type="Resource" id="spin"]
+script = ExtResource("2_step")
+hook = &"spin_attack"
+damage = 4
+windup_s = 0.08
+active_s = 0.3
+recovery_s = 0.3
+lunge_m = 0
+spin_radius_m = 2.1
+knockback = 5
+stagger_power = 1
+
+[sub_resource type="Resource" id="full_spin"]
+script = ExtResource("2_step")
+hook = &"spin_attack"
+damage = 6
+windup_s = 0.1
+active_s = 0.4
+recovery_s = 0.4
+lunge_m = 0
+spin_radius_m = 3
+knockback = 7
+stagger_power = 2
+
+[resource]
+script = ExtResource("1_combo")
+steps = Array[ExtResource("2_step")]([SubResource("one"), SubResource("two"), SubResource("three")])
+spin = SubResource("spin")
+full_spin = SubResource("full_spin")

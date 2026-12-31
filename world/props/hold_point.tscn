@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/props/hold_point.gd" id="1_hold"]
+[ext_resource type="Material" path="res://core/visual/greybox/interactable_orange.tres" id="2_orange"]
+[ext_resource type="Material" path="res://core/visual/greybox/lantern_amber.tres" id="3_lit"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_plate"]
+top_radius = 0.85
+bottom_radius = 0.95
+height = 0.08
+
+[node name="HoldPoint" type="Node3D"]
+script = ExtResource("1_hold")
+lit_material = ExtResource("3_lit")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.02, 0)
+mesh = SubResource("CylinderMesh_plate")
+surface_material_override/0 = ExtResource("2_orange")

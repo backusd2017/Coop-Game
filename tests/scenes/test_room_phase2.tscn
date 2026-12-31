@@ -1,0 +1,287 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/zone.gd" id="1_zone"]
+[ext_resource type="Script" path="res://world/spawn_point.gd" id="2_spawn"]
+[ext_resource type="Material" path="res://core/visual/greybox/grid_moss.tres" id="3_moss"]
+[ext_resource type="Material" path="res://core/visual/greybox/grid_stone.tres" id="4_stone"]
+[ext_resource type="Material" path="res://core/visual/greybox/grid_wall.tres" id="5_wall"]
+[ext_resource type="PackedScene" path="res://actors/enemies/training_dummy/training_dummy.tscn" id="6_dummy"]
+[ext_resource type="PackedScene" path="res://actors/enemies/training_dummy/sparring_dummy.tscn" id="7_sparring"]
+[ext_resource type="PackedScene" path="res://world/props/treasure_chest.tscn" id="8_chest"]
+[ext_resource type="PackedScene" path="res://world/props/sign_post.tscn" id="9_sign"]
+[ext_resource type="PackedScene" path="res://world/props/hold_point.tscn" id="10_hold"]
+
+[sub_resource type="BoxShape3D" id="Shape_Ground"]
+size = Vector3(44, 1, 44)
+
+[sub_resource type="BoxMesh" id="Mesh_Ground"]
+size = Vector3(44, 1, 44)
+
+[sub_resource type="BoxShape3D" id="Shape_WallNorth"]
+size = Vector3(44, 3, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_WallNorth"]
+size = Vector3(44, 3, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_WallSouth"]
+size = Vector3(44, 3, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_WallSouth"]
+size = Vector3(44, 3, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_WallWest"]
+size = Vector3(1, 3, 44)
+
+[sub_resource type="BoxMesh" id="Mesh_WallWest"]
+size = Vector3(1, 3, 44)
+
+[sub_resource type="BoxShape3D" id="Shape_WallEast"]
+size = Vector3(1, 3, 44)
+
+[sub_resource type="BoxMesh" id="Mesh_WallEast"]
+size = Vector3(1, 3, 44)
+
+[sub_resource type="BoxShape3D" id="Shape_PillarA"]
+size = Vector3(1.6, 4, 1.6)
+
+[sub_resource type="BoxMesh" id="Mesh_PillarA"]
+size = Vector3(1.6, 4, 1.6)
+
+[sub_resource type="BoxShape3D" id="Shape_PillarB"]
+size = Vector3(1.6, 4, 1.6)
+
+[sub_resource type="BoxMesh" id="Mesh_PillarB"]
+size = Vector3(1.6, 4, 1.6)
+
+[sub_resource type="BoxShape3D" id="Shape_PillarC"]
+size = Vector3(1.6, 4, 1.6)
+
+[sub_resource type="BoxMesh" id="Mesh_PillarC"]
+size = Vector3(1.6, 4, 1.6)
+
+[sub_resource type="BoxShape3D" id="Shape_PillarD"]
+size = Vector3(1.6, 4, 1.6)
+
+[sub_resource type="BoxMesh" id="Mesh_PillarD"]
+size = Vector3(1.6, 4, 1.6)
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_arena"]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 1
+agent_height = 1.75
+agent_radius = 0.5
+agent_max_climb = 0.25
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.36, 0.52, 0.78, 1)
+sky_horizon_color = Color(0.96, 0.79, 0.56, 1)
+ground_bottom_color = Color(0.24, 0.21, 0.19, 1)
+ground_horizon_color = Color(0.9, 0.76, 0.56, 1)
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_golden"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+tonemap_mode = 3
+ssao_enabled = true
+glow_enabled = true
+fog_enabled = true
+fog_light_color = Color(0.95, 0.82, 0.62, 1)
+fog_density = 0.003
+
+[node name="TestRoomPhase2" type="Node3D" node_paths=PackedStringArray("navigation")]
+script = ExtResource("1_zone")
+zone_id = &"test_room_phase2"
+navigation = NodePath("Navigation")
+
+[node name="Environment" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Environment"]
+environment = SubResource("Environment_golden")
+
+[node name="Sun" type="DirectionalLight3D" parent="Environment"]
+rotation = Vector3(-0.4887, -2.356, 0)
+light_color = Color(1, 0.87, 0.7, 1)
+light_energy = 1.2
+shadow_enabled = true
+
+[node name="Navigation" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_arena")
+
+[node name="Storybook" type="Node3D" parent="Navigation"]
+
+[node name="Ground" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(0, -0.5, 0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/Ground"]
+shape = SubResource("Shape_Ground")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/Ground"]
+mesh = SubResource("Mesh_Ground")
+surface_material_override/0 = ExtResource("3_moss")
+
+[node name="WallNorth" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(0, 1.5, -22)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/WallNorth"]
+shape = SubResource("Shape_WallNorth")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/WallNorth"]
+mesh = SubResource("Mesh_WallNorth")
+surface_material_override/0 = ExtResource("5_wall")
+
+[node name="WallSouth" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(0, 1.5, 22)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/WallSouth"]
+shape = SubResource("Shape_WallSouth")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/WallSouth"]
+mesh = SubResource("Mesh_WallSouth")
+surface_material_override/0 = ExtResource("5_wall")
+
+[node name="WallWest" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(-22, 1.5, 0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/WallWest"]
+shape = SubResource("Shape_WallWest")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/WallWest"]
+mesh = SubResource("Mesh_WallWest")
+surface_material_override/0 = ExtResource("5_wall")
+
+[node name="WallEast" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(22, 1.5, 0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/WallEast"]
+shape = SubResource("Shape_WallEast")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/WallEast"]
+mesh = SubResource("Mesh_WallEast")
+surface_material_override/0 = ExtResource("5_wall")
+
+[node name="PillarA" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(-9, 2, 2)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/PillarA"]
+shape = SubResource("Shape_PillarA")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/PillarA"]
+mesh = SubResource("Mesh_PillarA")
+surface_material_override/0 = ExtResource("4_stone")
+
+[node name="PillarB" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(9, 2, 2)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/PillarB"]
+shape = SubResource("Shape_PillarB")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/PillarB"]
+mesh = SubResource("Mesh_PillarB")
+surface_material_override/0 = ExtResource("4_stone")
+
+[node name="PillarC" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(-6, 2, -13)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/PillarC"]
+shape = SubResource("Shape_PillarC")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/PillarC"]
+mesh = SubResource("Mesh_PillarC")
+surface_material_override/0 = ExtResource("4_stone")
+
+[node name="PillarD" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(6, 2, -13)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/PillarD"]
+shape = SubResource("Shape_PillarD")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/PillarD"]
+mesh = SubResource("Mesh_PillarD")
+surface_material_override/0 = ExtResource("4_stone")
+
+[node name="TreasureChest" parent="Navigation/Storybook" instance=ExtResource("8_chest")]
+position = Vector3(-13, 0, 9)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="SignPost" parent="Navigation/Storybook" instance=ExtResource("9_sign")]
+position = Vector3(3.5, 0, 11)
+text = "Locked on, press dodge with a direction: sideways hops, back flips away"
+
+[node name="Actors" type="Node3D" parent="."]
+
+[node name="DummyA" parent="Actors" instance=ExtResource("6_dummy")]
+position = Vector3(-6, 0, -5)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="DummyB" parent="Actors" instance=ExtResource("6_dummy")]
+position = Vector3(0, 0, -7)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="Sparring" parent="Actors" instance=ExtResource("7_sparring")]
+position = Vector3(9, 0, -8)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="HoldPoint" parent="." instance=ExtResource("10_hold")]
+position = Vector3(13, 0, 9)
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="Start" type="Marker3D" parent="SpawnPoints"]
+position = Vector3(0, 0.05, 14)
+script = ExtResource("2_spawn")
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="Dummies" type="Label3D" parent="Signs"]
+position = Vector3(-3, 4, -9)
+pixel_size = 0.008
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 56
+outline_size = 16
+text = "Training dummies: lock on, combo, block, parry"
+
+[node name="Sparring" type="Label3D" parent="Signs"]
+position = Vector3(9, 3.6, -8)
+pixel_size = 0.008
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 56
+outline_size = 16
+text = "Sparring dummy: it walks!"
+
+[node name="Plate" type="Label3D" parent="Signs"]
+position = Vector3(13, 2.6, 9)
+pixel_size = 0.008
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 56
+outline_size = 16
+text = "Leave a hero here, then swap"
+
+[node name="Chest" type="Label3D" parent="Signs"]
+position = Vector3(-13, 2.6, 9)
+pixel_size = 0.008
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 56
+outline_size = 16
+text = "Chest: restores hearts"

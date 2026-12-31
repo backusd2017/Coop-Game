@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://actors/enemies/enemy_base.tscn" id="1_base"]
+[ext_resource type="Resource" path="res://data/enemies/sparring_dummy.tres" id="2_data"]
+
+[node name="SparringDummy" instance=ExtResource("1_base")]
+data = ExtResource("2_data")

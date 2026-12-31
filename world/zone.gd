@@ -9,6 +9,8 @@ extends Node3D
 @export var default_spawn: StringName = &"start"
 ## Characters falling below this height are returned to the default spawn.
 @export var kill_y: float = -30.0
+## Optional navmesh for AI, baked when the zone loads if it wasn't baked in the editor.
+@export var navigation: NavigationRegion3D
 
 
 func _ready() -> void:
@@ -16,6 +18,8 @@ func _ready() -> void:
 		set_physics_process(false)
 		SceneManager.request_boot(scene_file_path)
 		return
+	if navigation != null and navigation.navigation_mesh.get_polygon_count() == 0:
+		navigation.bake_navigation_mesh(false)
 
 
 func _physics_process(_delta: float) -> void:

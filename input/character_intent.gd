@@ -11,6 +11,11 @@ var move_world: Vector3 = Vector3.ZERO
 ## World-space point the driver is aiming at (spells, tether). Phase 3.
 var aim_point: Vector3 = Vector3.ZERO
 
+## Direction the driver is looking, for choosing lock-on targets.
+var view_forward: Vector3 = Vector3.FORWARD
+## AI only: what to lock onto (humans use the lock_on button).
+var desired_target: LockOnTarget
+
 var _time: float = 0.0
 var _held: Dictionary[StringName, bool] = {}
 var _held_since: Dictionary[StringName, float] = {}
@@ -80,6 +85,7 @@ func peek(action: StringName, buffer_s: float = 0.15) -> bool:
 ## Drops all input. Called when control of the character changes hands.
 func clear() -> void:
 	move_world = Vector3.ZERO
+	desired_target = null
 	_held.clear()
 	_held_since.clear()
 	_pressed_at.clear()

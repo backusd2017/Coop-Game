@@ -35,6 +35,12 @@ func consume_boot_zone_path(fallback: String) -> String:
 	return path
 
 
+## Loads the current zone again from scratch (party wipe): enemies, chests and all.
+func reload_zone() -> void:
+	assert(current_zone != null, "SceneManager: no zone to reload")
+	load_zone_immediate(current_zone.scene_file_path, current_zone.default_spawn)
+
+
 ## Replaces the current zone immediately and places the party at [param spawn_id].
 func load_zone_immediate(zone_path: String, spawn_id: StringName) -> Zone:
 	assert(_zone_slot != null, "SceneManager: no world host registered")

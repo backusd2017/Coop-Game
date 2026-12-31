@@ -11,14 +11,18 @@ signal hook_finished(hook: StringName)
 ## Hook → ordered fallbacks used when a model doesn't provide the hook (ASSET_SWAP_GUIDE §7).
 const HOOK_FALLBACKS: Dictionary[StringName, Array] = {
 	&"idle_dread": [&"idle"],
-	&"walk": [&"run", &"idle"],
-	&"run": [&"walk", &"idle"],
+	&"walk": [&"run", &"move", &"idle"],
+	&"run": [&"walk", &"move", &"idle"],
 	&"strafe_l": [&"walk"], &"strafe_r": [&"walk"], &"strafe_back": [&"walk"],
 	&"sidehop_l": [&"roll"], &"sidehop_r": [&"roll"], &"backflip": [&"roll"],
 	&"attack_2": [&"attack_1"], &"attack_3": [&"attack_1"],
 	&"spin_attack": [&"attack_3", &"attack_1"],
 	&"jump": [&"fall"], &"slide": [&"fall"], &"land": [&"idle"],
 	&"knockback": [&"hurt"], &"downed": [&"hurt"],
+	&"charge_loop": [&"shield_hold"], &"shield_raise": [&"shield_hold"],
+	&"shield_impact": [&"hurt"], &"parry": [&"shield_impact", &"hurt"],
+	&"interact": [&"idle"], &"move": [&"idle"], &"alert": [&"idle"], &"telegraph": [&"idle"],
+	&"recover": [&"idle"], &"stagger": [&"hurt"], &"death": [&"hurt"],
 }
 ## Speed ratio thresholds for locomotion hooks.
 const WALK_THRESHOLD: float = 0.05
@@ -37,6 +41,10 @@ var _speed_ratio: float = 0.0
 var _hook_end_time: float = -1.0
 var _clock: float = 0.0
 var _sockets: Dictionary[StringName, Node3D] = {}
+var _flash_material: StandardMaterial3D
+var _flash_strength: float = 0.0
+## Strength lost per second (0 = stays until changed).
+var _flash_decay: float = 0.0
 
 @onready var model_offset: Node3D = $ModelOffset
 
@@ -49,6 +57,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _flash_decay > 0.0 and _flash_strength > 0.0:
+		_flash_strength = maxf(_flash_strength - _flash_decay * delta, 0.0)
+		_apply_flash()
 	if _hook_end_time > 0.0 and _clock >= _hook_end_time:
 		_hook_end_time = -1.0
 		hook_finished.emit(_current_hook)
@@ -85,6 +96,33 @@ func has_hook(hook: StringName) -> bool:
 
 func current_hook() -> StringName:
 	return _current_hook
+
+
+## True while a hook played with a duration is still running.
+func is_hook_playing() -> bool:
+	return _hook_end_time > 0.0
+
+
+## Tints the whole model until changed (0 = off). Used for attack telegraphs.
+func set_flash(color: Color, strength: float) -> void:
+	_flash_decay = 0.0
+	_flash_strength = strength
+	_flash_color(color)
+
+
+## One quick flash that fades out over [param seconds] (hits, parries).
+func flash(color: Color, seconds: float) -> void:
+	_flash_strength = 0.85
+	_flash_decay = 0.85 / maxf(seconds, 0.01)
+	_flash_color(color)
+
+
+## Holds the current frame (hit-stop).
+func set_frozen(frozen: bool) -> void:
+	if _procedural != null:
+		_procedural.set_process(not frozen)
+	elif _anim_player != null:
+		_anim_player.active = not frozen
 
 
 ## Node that follows [param socket] (a Marker3D on greybox models). Null if missing.
@@ -137,13 +175,32 @@ func _resolve_model() -> void:
 	_collect_sockets()
 
 
+func _flash_color(color: Color) -> void:
+	if _flash_material == null:
+		_flash_material = StandardMaterial3D.new()
+		_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flash_material.albedo_color = color
+	_apply_flash()
+
+
+func _apply_flash() -> void:
+	_flash_material.albedo_color.a = _flash_strength
+	var overlay: Material = _flash_material if _flash_strength > 0.0 else null
+	for node: Node in model_offset.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).material_overlay = overlay
+
+
 func _collect_sockets() -> void:
 	var socket_root: Node = _model.find_child("Sockets", true, false)
 	if socket_root != null:
 		for child: Node in socket_root.get_children():
 			if child is Node3D:
 				_sockets[StringName(child.name)] = child as Node3D
-	# Phase 2: create BoneAttachment3D nodes from profile.socket_bones for rigged models.
+	if _procedural != null:
+		_procedural.weapon_hand = get_socket(&"hand_r")
+		_procedural.shield_hand = get_socket(&"hand_l")
+	# Later: create BoneAttachment3D nodes from profile.socket_bones for rigged models.
 
 
 func _update_locomotion_hook() -> void:

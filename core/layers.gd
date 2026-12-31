@@ -36,6 +36,9 @@ const PHYS_AI_BARRIER: int = 1 << 14
 ## What a protagonist's body collides with (protagonists never collide with each other).
 const MASK_PROTAGONIST_BODY: int = (
 		PHYS_TERRAIN | PHYS_PROPS_DYNAMIC | PHYS_ENEMY | PHYS_NPC | PHYS_VEIL_SOLID)
+## What an enemy's body collides with.
+const MASK_ENEMY_BODY: int = (
+		PHYS_TERRAIN | PHYS_PROPS_DYNAMIC | PHYS_PROTAGONIST | PHYS_ENEMY | PHYS_AI_BARRIER)
 ## What the camera spring arm collides with.
 const MASK_CAMERA: int = PHYS_TERRAIN | PHYS_CAMERA_BLOCKER
 ## What counts as standable ground for ledge probes and AI.

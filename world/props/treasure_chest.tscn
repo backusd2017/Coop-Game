@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/props/treasure_chest.gd" id="1_chest"]
+[ext_resource type="Material" path="res://core/visual/greybox/interactable_orange.tres" id="2_orange"]
+[ext_resource type="Script" path="res://components/interactable.gd" id="3_interactable"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_chest"]
+size = Vector3(1, 0.8, 0.7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_base"]
+size = Vector3(1, 0.5, 0.7)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lid"]
+size = Vector3(1.04, 0.26, 0.74)
+
+[node name="TreasureChest" type="StaticBody3D"]
+collision_mask = 0
+script = ExtResource("1_chest")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.4, 0)
+shape = SubResource("BoxShape3D_chest")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("BoxMesh_base")
+surface_material_override/0 = ExtResource("2_orange")
+
+[node name="Lid" type="Node3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 0.52, 0.35)
+
+[node name="Mesh" type="MeshInstance3D" parent="Lid"]
+position = Vector3(0, 0.13, -0.35)
+mesh = SubResource("BoxMesh_lid")
+surface_material_override/0 = ExtResource("2_orange")
+
+[node name="Interactable" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_interactable")
+prompt = "Open"

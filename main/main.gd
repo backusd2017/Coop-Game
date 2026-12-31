@@ -3,9 +3,11 @@ extends Node
 ## persistent party, wires controllers to cameras, loads the first zone and routes UI signals.
 
 ## Zone loaded at startup (unless a test room was launched directly with F6).
-@export_file("*.tscn") var default_zone: String = "res://tests/scenes/test_room_phase1.tscn"
+@export_file("*.tscn") var default_zone: String = "res://tests/scenes/test_room_phase2.tscn"
 @export var wren_scene: PackedScene
 @export var sable_scene: PackedScene
+
+const WIPE_FADE_S: float = 0.8
 
 var _party: Array[Protagonist] = []
 
@@ -15,6 +17,7 @@ var _party: Array[Protagonist] = []
 @onready var pause_menu: PauseMenu = %PauseMenu
 @onready var toast: Toast = %Toast
 @onready var debug_overlay: DebugOverlay = %DebugOverlay
+@onready var fader: ScreenFader = %ScreenFader
 
 
 func _ready() -> void:
@@ -36,6 +39,7 @@ func _ready() -> void:
 
 	controller_0.setup(0, viewport_manager.pane_a.camera)
 	controller_1.setup(1, viewport_manager.pane_b.camera)
+	viewport_manager.pane_a.hud.show_commands(controller_0.commands)
 	debug_overlay.viewport_manager = viewport_manager
 
 	Session.mode_changed.connect(_on_mode_changed)
@@ -44,6 +48,7 @@ func _ready() -> void:
 	InputManager.joypad_connected.connect(_on_joypad_connected)
 	Settings.setting_changed.connect(_on_setting_changed)
 	Events.toast_requested.connect(toast.show_toast)
+	Events.party_wiped.connect(_on_party_wiped)
 
 	var controllers: Array[PlayerController] = [controller_0, controller_1]
 	Session.register(_party, controllers)
@@ -66,6 +71,9 @@ func _process(_delta: float) -> void:
 		Session.debug_toggle_join()
 	if InputManager.is_debug_just_pressed(&"debug_overlay"):
 		debug_overlay.toggle()
+	if InputManager.is_debug_just_pressed(&"debug_kill_enemies"):
+		for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):
+			(enemy as EnemyBase).kill()
 	_refresh_partner_status()
 
 
@@ -90,7 +98,7 @@ func _refresh_huds() -> void:
 		if Session.is_coop():
 			pane.hud.show_hint("")
 		else:
-			pane.hud.show_hint("RB / Tab: swap hero   ·   LB / G: companion follow/hold")
+			pane.hud.show_hint("RB / Tab: swap hero   ·   LB / G: follow/hold (hold for commands)")
 
 
 func _refresh_partner_status() -> void:
@@ -98,8 +106,16 @@ func _refresh_partner_status() -> void:
 	var text: String = ""
 	if companion != null:
 		text = "%s — %s" % [companion.display_name(), companion.companion_brain.mode_label()]
-	viewport_manager.pane_a.hud.show_partner(text)
-	viewport_manager.pane_b.hud.show_partner("")
+	viewport_manager.pane_a.hud.show_partner(companion, text)
+	viewport_manager.pane_b.hud.show_partner(null, "")
+
+
+## Both heroes down: fade out, reset the room, start again at its spawn point.
+func _on_party_wiped() -> void:
+	await fader.fade_to(1.0, WIPE_FADE_S).finished
+	SceneManager.reload_zone()
+	Session.restore_party()
+	fader.fade_to(0.0, WIPE_FADE_S)
 
 
 func _on_mode_changed(_mode: int) -> void:

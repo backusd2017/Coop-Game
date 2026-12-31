@@ -19,7 +19,7 @@ Every phase must satisfy the Definition of Done in `CLAUDE.md` §9.
 |---|----------|------------------|
 | 1 | Protagonist placeholder names | **Wren** (Astral Loom) and **Sable** (Void Ink) |
 | 2 | Wren's spell fuel | **Lumen** (regenerating). Sable's fuel is Dread itself. |
-| 3 | Gamepad layout | As in `CLAUDE.md` §6 (A context · X attack · Y spell · B item · LT lock-on · RT shield · LB command · RB swap) |
+| 3 | Gamepad layout | As in `CLAUDE.md` §6 (A jump · B context · X attack · Y spell · L3 item · LT lock-on · RT shield · LB command · RB swap) |
 | 4 | Lock-on default | **Hold** (toggle available in settings) |
 | 5 | Death in co-op | **Downed + partner revive**; both down → respawn at last Sanctuary Lantern |
 | 6 | Unit-test framework | **GUT**, vendored in `addons/gut/` |
@@ -83,22 +83,22 @@ an instant character swap.
 **Goal:** the core action loop and a partner that pulls its weight.
 
 ### Tasks
-- [ ] Components: `HealthComponent`, `Hurtbox`, `Hitbox`, `DamageInfo`, factions, hit-stop, rumble
-- [ ] `LockOnTarget` + `LockOnComponent` (scoring, hold/toggle, cycling, break rules),
+- [x] Components: `HealthComponent`, `Hurtbox`, `Hitbox`, `DamageInfo`, factions, hit-stop, rumble
+- [x] `LockOnTarget` + `LockOnComponent` (scoring, hold/toggle, cycling, break rules),
       PARALLEL targeting, per-character private-layer reticle, letterbox bars
-- [ ] Camera `LOCK_ON` mode (framing, separation-based distance)
-- [ ] Strafing; SideHop / Backflip / forward roll with i-frames
-- [ ] `MeleeComboData` / `AttackStep`; 3-hit combo with buffer; ChargeSpin (spin + full spin)
-- [ ] Shield block (frontal arc) + parry window + stagger
-- [ ] Hurt / knockback / Downed / revive; solo auto-swap on down; both down → room reset
-- [ ] `Interactable` + `InteractionSensor` + HUD prompt with device glyphs; demo sign & chest
-- [ ] `EnemyBase` + training dummy (takes hits, telegraphed swing, parryable) + `PerceptionComponent`
-- [ ] `CompanionBrain`: Follow, AssistCombat, HoldPosition, Regroup, RevivePartner, Idle;
+- [x] Camera `LOCK_ON` mode (framing, separation-based distance)
+- [x] Strafing; SideHop / Backflip / forward roll with i-frames
+- [x] `MeleeComboData` / `AttackStep`; 3-hit combo with buffer; ChargeSpin (spin + full spin)
+- [x] Shield block (frontal arc) + parry window + stagger
+- [x] Hurt / knockback / Downed / revive; solo auto-swap on down; both down → room reset
+- [x] `Interactable` + `InteractionSensor` + HUD prompt with device glyphs; demo sign & chest
+- [x] `EnemyBase` + training dummy (takes hits, telegraphed swing, parryable) + `PerceptionComponent`
+- [x] `CompanionBrain`: Follow, AssistCombat, HoldPosition, Regroup, RevivePartner, Idle;
       command wheel (hold LB) with time slow; NavigationAgent3D on a baked navmesh
-- [ ] Minimal `PlayerHUD`: hearts, prompt, partner status (solo)
-- [ ] `tests/scenes/test_room_phase2.tscn`: arena with 3 dummies, pillars, a chest, a sign,
+- [x] Minimal `PlayerHUD`: hearts, prompt, partner status (solo)
+- [x] `tests/scenes/test_room_phase2.tscn`: arena with 3 dummies, pillars, a chest, a sign,
       a pressure-plate stand-in (`HoldPoint`)
-- [ ] GUT: lock-on scoring, combo timing windows, damage/i-frame/parry resolution
+- [x] GUT: lock-on scoring, combo timing windows, damage/i-frame/parry resolution
 
 ### Manual test checklist
 - Lock onto a dummy, strafe around it, cycle targets, release; letterbox appears per pane only
@@ -106,7 +106,8 @@ an instant character swap.
 - Combo ×3 timing, charge spin, full spin; shield blocks from the front only; parry staggers
 - Side-hop & backflip dodge a dummy swing (i-frames)
 - Solo: companion follows, fights, holds position on command, revives you
-- Co-op: each player's reticle only shows in their own pane
+- Go down in solo: the partner revives you, or control swaps after 4 s; both down → room resets
+- Co-op: each player's reticle only shows in their own pane; LB / G drops a ping both can see
 
 ---
 

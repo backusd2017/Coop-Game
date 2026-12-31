@@ -12,6 +12,21 @@
 [ext_resource type="Script" path="res://actors/protagonist/ledge_probe.gd" id="10_probe"]
 [ext_resource type="Script" path="res://actors/companion/companion_brain.gd" id="11_brain"]
 [ext_resource type="Script" path="res://actors/protagonist/states/slide.gd" id="12_slide"]
+[ext_resource type="Script" path="res://actors/protagonist/hero_combat.gd" id="13_combat"]
+[ext_resource type="Script" path="res://actors/protagonist/states/attack.gd" id="14_attack"]
+[ext_resource type="Script" path="res://actors/protagonist/states/charge.gd" id="15_charge"]
+[ext_resource type="Script" path="res://actors/protagonist/states/shield.gd" id="16_shield"]
+[ext_resource type="Script" path="res://actors/protagonist/states/dodge.gd" id="17_dodge"]
+[ext_resource type="Script" path="res://actors/protagonist/states/hurt.gd" id="18_hurt"]
+[ext_resource type="Script" path="res://actors/protagonist/states/downed.gd" id="19_downed"]
+[ext_resource type="Script" path="res://actors/protagonist/states/interact.gd" id="20_interact"]
+[ext_resource type="Script" path="res://components/health_component.gd" id="21_health"]
+[ext_resource type="Script" path="res://components/hurtbox.gd" id="22_hurtbox"]
+[ext_resource type="Script" path="res://components/hitbox.gd" id="23_hitbox"]
+[ext_resource type="Script" path="res://components/lock_on_component.gd" id="24_lock"]
+[ext_resource type="Script" path="res://components/lock_on_reticle.gd" id="25_reticle"]
+[ext_resource type="Script" path="res://components/interaction_sensor.gd" id="26_sensor"]
+[ext_resource type="Script" path="res://components/revive_zone.gd" id="27_revive"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -114,6 +129,85 @@ script = ExtResource("9_jump")
 [node name="Slide" type="Node" parent="StateMachine"]
 script = ExtResource("12_slide")
 
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("14_attack")
+
+[node name="Charge" type="Node" parent="StateMachine"]
+script = ExtResource("15_charge")
+
+[node name="Shield" type="Node" parent="StateMachine"]
+script = ExtResource("16_shield")
+
+[node name="SideHop" type="Node" parent="StateMachine"]
+script = ExtResource("17_dodge")
+
+[node name="Backflip" type="Node" parent="StateMachine"]
+script = ExtResource("17_dodge")
+hook = &"backflip"
+duration_s = 0.5
+speed = 5.5
+hop_velocity = 5.4
+iframes_end_s = 0.35
+backward = true
+
+[node name="Hurt" type="Node" parent="StateMachine"]
+script = ExtResource("18_hurt")
+
+[node name="Downed" type="Node" parent="StateMachine"]
+script = ExtResource("19_downed")
+
+[node name="Interact" type="Node" parent="StateMachine"]
+script = ExtResource("20_interact")
+
+[node name="Health" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("21_health")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+unique_name_in_owner = true
+collision_layer = 64
+collision_mask = 0
+monitoring = false
+script = ExtResource("22_hurtbox")
+faction = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+position = Vector3(0, 0.85, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Hitbox" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("23_hitbox")
+
+[node name="Combat" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("13_combat")
+
+[node name="LockOn" type="Node3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 1.2, 0)
+script = ExtResource("24_lock")
+
+[node name="Reticle" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("25_reticle")
+
+[node name="InteractionSensor" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("26_sensor")
+
+[node name="ReviveZone" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("27_revive")
+prompt = "Revive"
+hold_s = 1.5
+priority = 10
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+unique_name_in_owner = true
+path_desired_distance = 0.6
+path_height_offset = 0.4
+target_desired_distance = 0.5
 [node name="LedgeProbe" type="Node3D" parent="."]
 unique_name_in_owner = true
 position = Vector3(0, 0.1, 0)

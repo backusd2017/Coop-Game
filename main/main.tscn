@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://ui/menus/pause_menu.gd" id="8_pause"]
 [ext_resource type="Script" path="res://ui/menus/reconnect_prompt.gd" id="9_reconnect"]
 [ext_resource type="Script" path="res://ui/debug/debug_overlay.gd" id="10_debug"]
+[ext_resource type="Script" path="res://ui/menus/screen_fader.gd" id="11_fader"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
@@ -56,6 +57,10 @@ script = ExtResource("6_pc")
 [node name="GlobalUI" type="CanvasLayer" parent="."]
 process_mode = 3
 layer = 10
+
+[node name="ScreenFader" type="ColorRect" parent="GlobalUI"]
+unique_name_in_owner = true
+script = ExtResource("11_fader")
 
 [node name="Toast" type="Label" parent="GlobalUI"]
 unique_name_in_owner = true

@@ -404,16 +404,21 @@ slopes for 0.25 s → jump works, so nobody gets stuck.)
 - A positive rotation about X tilts a box's −Z end up; ramps are tested by walking up them in
   `tests/integration/test_phase1_movement.gd`.
 
-Phase 1 implements the `Idle`, `Move`, `Roll`, `Fall`, `Jump` and `Slide` states; the rest arrive with
-their phase. Protagonists don't collide with each other: `move_body` adds a soft separation push
+Phase 1 implements `Idle`, `Move`, `Roll`, `Fall`, `Jump` and `Slide`; Phase 2 adds `Attack` (combo steps
+and both spins), `Charge`, `Shield`, `SideHop`, `Backflip`, `Hurt`, `Downed` and `Interact` (held
+interactions). Parrying is part of `Shield`. The rest arrive with their phase. Protagonists don't collide with each other: `move_body` adds a soft separation push
 (radius 0.9 m) against the `protagonists` group.
 
 ### 6.2 Downed & revive
 - HP 0 → `Downed` (not dead). Partner holds `context_action` in `ReviveZone` for 1.5 s → revive at
   1 heart. AI partners revive automatically (top priority).
-- Solo: if the active character goes down, control auto-swaps to the partner.
-- Both downed → fade → respawn at the last activated Sanctuary Lantern (Dread reset, enemies in
-  the current room reset).
+- Solo: if the active character goes down, the AI partner has 4 s to reach them and start reviving
+  (`Session.RESCUE_WINDOW_S`). If it can't, control auto-swaps to the partner; pressing swap does it
+  at once. The player then revives their old hero by hand.
+- Both downed → `Events.party_wiped` → Main fades out, reloads the zone, restores both heroes at its
+  default spawn. (Phase 3: the last activated Sanctuary Lantern instead, with Dread reset.)
+- `HeroCombat` (`%Combat`) owns taking hits, guard age, hit-stop, 0.7 s of mercy after being hurt,
+  and reviving. Reviving outranks other prompts in reach (`Interactable.priority`).
 
 ---
 
@@ -437,7 +442,7 @@ PlayerCamera (Node3D)                camera/player_camera.gd · camera/player_ca
 | `CINEMATIC` | Dialogue / chest / item-get: framed shot from data (`CameraShot` resource). |
 | `SWAP_BLEND` | 0.35 s transition when its target changes. |
 
-Phase 1 implements `ORBIT` and `SWAP_BLEND`; `LOCK_ON`/`PARALLEL` arrive in P2, `CINEMATIC` in P4.
+`CINEMATIC` arrives in P4. The lock-on framing shift is capped at 2.5 m so the hero stays in view.
 
 - Follows `target.get_global_transform_interpolated()` for stutter-free motion.
 - `CameraHintVolume` (Area3D, `PHYS_TRIGGER`) can override distance/pitch/yaw in tight rooms.
@@ -449,14 +454,16 @@ Phase 1 implements `ORBIT` and `SWAP_BLEND`; `LOCK_ON`/`PARALLEL` arrive in P2, 
 
 ## 8. Lock-on
 
-- **`LockOnTarget`** (Node3D + Area3D on `PHYS_LOCK_ON`) on enemies, NPCs, signs, chests,
+- **`LockOnTarget`** (Node3D at the aim point; found through its group, no Area3D) on enemies, NPCs, signs, chests,
   levers: `kind` (ENEMY/NPC/OBJECT), `priority`, `max_distance` (default 15 m), `anchor`
   (gameplay marker). Joins group `lock_on_targets`.
 - **`LockOnComponent`** on each protagonist:
   - On press: candidates within range, with line-of-sight, inside a 70° cone around the
     *viewing camera's* forward (AI uses body forward); score = angle-to-center × 0.6 +
     distance × 0.3 − priority. Enemies outrank objects when hostile.
-  - Hold or toggle per `Settings`. Pressing again while locked cycles to the next-best target.
+  - Hold or toggle per `Settings` (pause menu). Pressing again cycles to the next-best target: in
+    hold mode within 0.6 s of letting go; in toggle mode, once every target was visited it lets go.
+  - The AI names its target through `CharacterIntent.desired_target` instead of the button.
   - Breaks when target dies, exceeds `max_distance × 1.2`, or LOS is blocked > 0.5 s.
   - No target → `PARALLEL` camera mode (strafe without a target).
 - **While locked:** character faces target; movement is strafing; `context_action` + left/right
@@ -473,8 +480,8 @@ Phase 1 implements `ORBIT` and `SWAP_BLEND`; `LOCK_ON`/`PARALLEL` arrive in P2, 
 
 ### 9.1 Damage pipeline
 ```
-Attacker MeleeHitbox / Projectile / SpellEntity  (PHYS_HITBOX)
-   └─ overlaps → Hurtbox (PHYS_HURTBOX) → owner.receive_hit(info)
+Attacker Hitbox.scan() each active tick (shape query, so hits land on exact ticks)
+   └─ overlaps → Hurtbox (PHYS_HURTBOX) → resolver set by the owner → DamageInfo.Result
         ├─ i-frames? → ignore
         ├─ Shield state & hit within frontal 120° arc? → blocked (parry if within window)
         └─ HealthComponent.apply_damage(info) → Hurt state / knockback / hit-stop
@@ -519,13 +526,14 @@ var dread_inflicted: float      # eldritch attacks raise target Dread
 
 ## 10. AI Companion
 
-`CompanionBrain` drives the non-human protagonist through the same `CharacterIntent`.
-It runs its own small `StateMachine` and a priority check each 0.2 s.
+`CompanionBrain` drives the non-human protagonist through the same `CharacterIntent`. Every 0.2 s
+`CompanionPlanner` (pure, unit tested) picks an activity; `CompanionFighter` handles targets, guarding
+and swings; `NavSteering` follows the zone's navmesh (straight lines where there is none).
 
-> **Phase 1 placeholder:** a two-mode brain — `FOLLOW` (stay ~1.2 m right / 2.6 m behind the
-> leader, walk/run/sprint to catch up, arrive radius 0.8 m) and `HOLD` (stand still), toggled by
-> `companion_command` with a toast. It **regroups** (teleports just behind the leader, on the
-> ground) when > 25 m away or stuck for 3 s. Everything below is the Phase 2 design.
+> **Phase 2 scope:** Follow, AssistCombat (melee for both heroes), HoldPosition, Regroup,
+> RevivePartner and Idle. It only joins fights that have started (an enemy is engaged, or the leader
+> locked onto it) unless ordered to attack, and returns to Follow as soon as no enemy is left. Spell
+> behaviours below arrive in Phase 3; until then a **tap toggles follow / hold**.
 
 ```mermaid
 stateDiagram-v2
@@ -572,15 +580,15 @@ stateDiagram-v2
 EnemyBase (CharacterBody3D)          actors/enemies/enemy_base.gd
 ├── CollisionShape3D
 ├── VisualRoot → ModelOffset → GreyboxModel
-├── Markers: LockOnPoint, TelegraphAnchor
 ├── StateMachine: Idle/Patrol, Alert, Chase, Telegraph, Attack, Recover, Stagger, Dead
-├── HealthComponent · Hurtbox · AttackHitbox · LockOnTarget
+├── HealthComponent · Hurtbox · Hitbox · LockOnTarget
 ├── PerceptionComponent              sight cone 110°/14 m + LOS, hearing radius
 └── NavigationAgent3D
 ```
 `EnemyData` resource: HP, speed, damage, weaknesses (`Dictionary[DamageType, float]`), dread aura,
-loot table, telegraph durations. Every attack has a readable telegraph (≥ 0.5 s, glow on
-`TelegraphAnchor`) and a punishable recovery.
+loot table, telegraph durations (weaknesses, aura and loot arrive with Phases 3–5). Every attack has a
+readable telegraph (≥ 0.5 s, the whole model glows) and a punishable recovery. Training dummies are
+`EnemyBase` scenes that respawn (`EnemyData.respawn_s`); `stationary` ones never walk.
 
 | Enemy | Role | Hook |
 |-------|------|------|
@@ -807,7 +815,7 @@ Recomputed on `sight_changed`, `tier_changed`, and camera re-target. Lights keep
 | `enemy_defeated` | `enemy_id: StringName, position: Vector3` | EnemyBase | EncounterController |
 | `boss_defeated` | `boss_id: StringName` | Hollow Verger | Zone script, WorldState |
 | `checkpoint_activated` | `lantern_id: StringName` | SanctuaryLantern | Session, WorldState |
-| `party_wiped` | — | Session | SceneManager (respawn) |
+| `party_wiped` | — | Session | Main (fade, zone reload, party restore) |
 | `slice_completed` | — | Rune gate | GlobalUI end card |
 | `toast_requested` | `text: String, slot: int` (−1 = everyone) | Session, gameplay | `Toast` |
 
@@ -837,6 +845,7 @@ Recomputed on `sight_changed`, `tier_changed`, and camera re-target. Lights keep
 | `StateMachine` | `state_changed` | `old_state: StringName, new_state: StringName` |
 | `Protagonist` | `state_changed` | `state: StringName` |
 | | `downed` / `revived` | — |
+| `EnemyBase` | `state_changed` | `state: StringName` |
 | `VisualRoot` | `hook_finished` | `hook: StringName` |
 | `InputManager` | `join_requested` | `device: int` |
 | | `binding_changed` | `slot: int` |

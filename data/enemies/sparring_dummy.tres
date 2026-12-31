@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://combat/attack_step.gd" id="2_step"]
+[ext_resource type="Material" path="res://core/visual/greybox/enemy_crimson.tres" id="3_mat"]
+
+[sub_resource type="Resource" id="swing"]
+script = ExtResource("2_step")
+hook = &"attack"
+damage = 2
+windup_s = 0.08
+active_s = 0.15
+recovery_s = 0.25
+lunge_m = 0.6
+hitbox_size = Vector3(1.6, 1.5, 1.8)
+hitbox_offset = Vector3(0, 1, -1.15)
+knockback = 5
+
+[resource]
+script = ExtResource("1_data")
+id = &"sparring_dummy"
+greybox_material = ExtResource("3_mat")
+attack = SubResource("swing")
+display_name = "Sparring Dummy"
+max_health = 30
+respawn_s = 8
+sight_range_m = 8
+sight_cone_deg = 160

@@ -15,8 +15,8 @@ Read this file first. Then read `docs/ARCHITECTURE.md` before touching gameplay 
 | Phase | Scope | Status |
 |------|-------|--------|
 | 0 | Architecture, conventions, plan (this doc + `docs/`) | ✅ Done |
-| 1 | Core project, viewport manager (split/solo), dual-controller input, swap, movement + camera | ✅ Done — awaiting playtest feedback & approval |
-| 2 | Lock-on, melee/shield/dodge, enemy dummy, AI companion | ⏳ |
+| 1 | Core project, viewport manager (split/solo), dual-controller input, swap, movement + camera | ✅ Done |
+| 2 | Lock-on, melee/shield/dodge, enemy dummy, AI companion | ✅ Done — awaiting playtest feedback & approval |
 | 3 | Magic, Dread, synergies, Veil layers | ⏳ |
 | 4 | WorldState, zones, dialogue, inventory | ⏳ |
 | 5 | Vertical slice: Bramblewick Clearing + Root-Chapel | ⏳ |
@@ -47,7 +47,7 @@ godot --path . --editor
 godot --path .
 
 # Run a specific test room
-godot --path . res://tests/scenes/test_room_phase1.tscn
+godot --path . res://tests/scenes/test_room_phase2.tscn
 
 # Headless import / parse check (catches script errors without a window)
 godot --headless --path . --import --quit
@@ -61,14 +61,14 @@ godot --headless --path . --quit-after 300
 
 Tests live in `tests/unit/` (pure logic) and `tests/integration/` (boots `main.tscn` and drives it
 with simulated input via `Input.action_press` / `Input.parse_input_event`; shared setup and helpers
-are in `phase1_test_base.gd`).
+are in `phase1_test_base.gd` / `phase2_test_base.gd`).
 
 In the editor: **F5** runs `main/main.tscn`; **F6** runs the open scene (each test room is
 self-contained and spawns its own party + viewport manager).
 
 ### Debug keys (debug builds only, `OS.is_debug_build()`)
 
-F1–F3 work from Phase 1; the others arrive with the phase that adds their system.
+F1–F3 and F7 work now; the others arrive with the phase that adds their system.
 
 | Key | Effect |
 |-----|--------|
@@ -206,7 +206,7 @@ detected pad (Xbox / PlayStation / Switch Pro).
 | `use_item` | L3 | F | Use selected quick item (e.g. Veil Lantern) |
 | `lock_on` | LT / L2 | Q or MMB | Lock-on (hold or toggle — setting) |
 | `shield` | RT / R2 | RMB | Hold to block; early raise = parry |
-| `companion_command` | LB / L1 | G | Solo: tap = Synergy!, hold = command wheel. Co-op: ping |
+| `companion_command` | LB / L1 | G | Solo: tap = follow/hold (Phase 3: Synergy!), hold = command wheel. Co-op: ping |
 | `swap_character` | RB / R1 | Tab | Solo only: instant control swap |
 | `spell_next` / `spell_prev` | D-pad → / ← | Wheel ↓ / ↑ (1–3 direct) | Cycle spells |
 | `item_next` / `item_prev` | D-pad ↓ / ↑ | R | Cycle quick items |

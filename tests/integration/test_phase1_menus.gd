@@ -65,12 +65,22 @@ func test_dpad_and_a_change_split_orientation() -> void:
 	assert_true(menu.visible, "the menu stays open")
 
 
+func test_lock_on_mode_can_be_changed() -> void:
+	await _open_menu()
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	await _tap_pad(JOY_BUTTON_A)
+	assert_eq(Settings.get_value(&"lock_on_mode"), Settings.LockOnMode.TOGGLE)
+	await _tap_pad(JOY_BUTTON_A)
+	assert_eq(Settings.get_value(&"lock_on_mode"), Settings.LockOnMode.HOLD)
+
+
 func test_player_two_can_use_the_menu_to_leave() -> void:
 	Session.join(3)
 	menu.open(1)
 	await wait_process_frames(3)
-	await _tap_pad(JOY_BUTTON_DPAD_DOWN, 3)
-	await _tap_pad(JOY_BUTTON_DPAD_DOWN, 3)
+	for i: int in 3:  # past Split screen and Lock-on
+		await _tap_pad(JOY_BUTTON_DPAD_DOWN, 3)
 	await _tap_pad(JOY_BUTTON_A, 3)
 	assert_eq(Session.mode, Session.Mode.SOLO, "Leave game (Player 2) works from Player 2's pad")
 	assert_false(menu.visible)

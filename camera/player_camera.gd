@@ -3,8 +3,8 @@ extends Node3D
 ## Third-person orbit rig for one pane (ARCHITECTURE §7). Lives inside its pane's SubViewport,
 ## NOT under the hero, and follows the hero's interpolated transform every render frame.
 ##
-## Phase 1 modes: orbit, auto-recenter, reset, swap blend, layout profiles.
-## Phase 2 adds LOCK_ON / PARALLEL; Phase 4 adds CINEMATIC.
+## Modes: orbit (with auto-recenter, reset and swap blend), and locked-on framing whenever the
+## hero's [LockOnComponent] is engaged. Phase 4 adds CINEMATIC.
 
 ## Height of the orbit pivot above the hero's feet.
 const PIVOT_HEIGHT_M: float = 1.35
@@ -19,6 +19,13 @@ const RESET_DURATION_S: float = 0.22
 const RECENTER_DELAY_S: float = 2.0
 const RECENTER_RATE_RAD_S: float = 1.4
 const SPRING_MARGIN_M: float = 0.2
+const LOCK_SHARPNESS: float = 9.0
+const LOCK_PITCH_DEG: float = -20.0
+## How far the framing shifts from the hero toward the target, as a fraction and a cap.
+const LOCK_FRAMING: float = 0.35
+const LOCK_FRAMING_MAX_M: float = 2.5
+const LOCK_DISTANCE_MIN_M: float = 3.5
+const LOCK_DISTANCE_MAX_M: float = 7.0
 
 ## Per-layout lens & distance: [keep_aspect, fov_deg, distance multiplier].
 const LAYOUT_PROFILES: Dictionary[SplitLayout.Layout, Array] = {
@@ -43,6 +50,8 @@ var _reset_t: float = 1.0
 var _reset_from_yaw: float = 0.0
 var _reset_to_yaw: float = 0.0
 var _reset_from_pitch: float = 0.0
+## Current framing shift toward the lock-on target.
+var _framing: Vector3 = Vector3.ZERO
 
 @onready var _yaw_node: Node3D = $Yaw
 @onready var _pitch_node: Node3D = $Yaw/Pitch
@@ -62,7 +71,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if target == null:
 		return
-	_handle_input(delta)
+	var lock_on: LockOnComponent = _engaged_lock()
+	if lock_on != null:
+		_track_lock(lock_on, delta)
+	else:
+		_handle_input(delta)
+		_ease_lens(Vector3.ZERO, base_distance_m, delta)
 	_follow(delta)
 	_apply_rotation()
 
@@ -73,6 +87,9 @@ func set_target(new_target: Node3D, blend: bool) -> void:
 	target = new_target
 	if target == null:
 		return
+	var hero: Protagonist = target as Protagonist
+	if hero != null:
+		camera.cull_mask = Layers.camera_cull_mask(hero.character_id(), false, 0, false)
 	if blend and had_target:
 		_blend_from = global_position
 		_blend_t = 0.0
@@ -84,6 +101,7 @@ func set_target(new_target: Node3D, blend: bool) -> void:
 func snap_behind() -> void:
 	if target == null:
 		return
+	_framing = Vector3.ZERO
 	global_position = _pivot_position()
 	_yaw = target.global_rotation.y
 	_pitch = deg_to_rad(DEFAULT_PITCH_DEG)
@@ -104,6 +122,42 @@ func apply_layout(layout: SplitLayout.Layout) -> void:
 	camera.fov = profile[1]
 	_distance_mult = profile[2]
 	_arm.spring_length = base_distance_m * _distance_mult
+
+
+func _engaged_lock() -> LockOnComponent:
+	var hero: Protagonist = target as Protagonist
+	return hero.lock_on if hero != null and hero.lock_on.is_engaged() else null
+
+
+## Locked on: stay behind the hero looking at the target, further back as it gets further away.
+## Without a target (parallel) the camera just holds behind the hero.
+func _track_lock(lock_on: LockOnComponent, delta: float) -> void:
+	_idle_look_time = 0.0
+	_reset_t = 1.0
+	if controller != null:
+		controller.get_look_input(delta)  # drop mouse travel, or the view jumps on release
+	var wanted_yaw: float = target.global_rotation.y
+	var framing: Vector3 = Vector3.ZERO
+	var distance: float = base_distance_m
+	if lock_on.target != null:
+		var offset: Vector3 = (lock_on.target.get_global_transform_interpolated().origin
+				- target.get_global_transform_interpolated().origin)
+		offset.y = 0.0
+		if offset.length() > 0.3:
+			wanted_yaw = atan2(-offset.x, -offset.z)
+		framing = (offset * LOCK_FRAMING).limit_length(LOCK_FRAMING_MAX_M)
+		distance = clampf(LOCK_DISTANCE_MIN_M + offset.length() * 0.35,
+				LOCK_DISTANCE_MIN_M, LOCK_DISTANCE_MAX_M)
+	var weight: float = 1.0 - exp(-LOCK_SHARPNESS * delta)
+	_yaw = lerp_angle(_yaw, wanted_yaw, weight)
+	_pitch = lerpf(_pitch, deg_to_rad(LOCK_PITCH_DEG), weight)
+	_ease_lens(framing, distance, delta)
+
+
+func _ease_lens(framing: Vector3, distance_m: float, delta: float) -> void:
+	var weight: float = 1.0 - exp(-LOCK_SHARPNESS * delta)
+	_framing = _framing.lerp(framing, weight)
+	_arm.spring_length = lerpf(_arm.spring_length, distance_m * _distance_mult, weight)
 
 
 func _handle_input(delta: float) -> void:
@@ -153,7 +207,7 @@ func _follow(delta: float) -> void:
 
 
 func _pivot_position() -> Vector3:
-	return target.get_global_transform_interpolated().origin + Vector3.UP * PIVOT_HEIGHT_M
+	return target.get_global_transform_interpolated().origin + Vector3.UP * PIVOT_HEIGHT_M + _framing
 
 
 func _apply_rotation() -> void:

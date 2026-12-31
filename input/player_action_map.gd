@@ -22,7 +22,9 @@ const CHARACTER_BUTTONS: Array[StringName] = [
 ]
 
 ## Global (not per-slot) debug actions, active in debug builds only.
-const DEBUG_ACTIONS: Array[StringName] = [&"debug_split", &"debug_force_join", &"debug_overlay"]
+const DEBUG_ACTIONS: Array[StringName] = [
+	&"debug_split", &"debug_force_join", &"debug_overlay", &"debug_kill_enemies",
+]
 
 
 ## Name of the per-slot copy of [param action], e.g. [code]slot_action(1, &"attack")[/code] →

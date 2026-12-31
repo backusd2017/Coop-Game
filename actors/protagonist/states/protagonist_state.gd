@@ -42,6 +42,65 @@ func grounded_state() -> StringName:
 	return &"Move" if has_move_input() else &"Idle"
 
 
+## Turns toward the lock-on target (or holds facing without one). False if not locked on.
+func face_lock(delta: float) -> bool:
+	if actor.lock_on.target != null:
+		actor.face_towards(
+				actor.lock_on.target.global_position - actor.global_position, data.turn_rate_deg, delta)
+	return actor.lock_on.is_engaged()
+
+
+## Shared movement for guarding and charging.
+func walk_slowly(speed: float, turn_rate_deg: float, delta: float) -> void:
+	actor.accelerate_planar(actor.intent.move_world.limit_length(1.0) * speed, data.acceleration, delta)
+	if not face_lock(delta) and has_move_input():
+		actor.face_towards(actor.intent.move_world, turn_rate_deg, delta)
+	actor.apply_gravity(delta)
+	actor.move_body()
+
+
+## Starts whichever grounded action the player asked for. True if it handled the input.
+func try_action() -> bool:
+	if try_button_action():
+		return true
+	if intent().is_held(&"shield"):
+		transition_to(&"Shield")
+		return true
+	return false
+
+
+## The actions started by a press: jump, context (use or dodge) and attack.
+func try_button_action() -> bool:
+	if intent().consume(&"jump"):
+		transition_to(&"Jump")
+	elif intent().consume(&"context_action"):
+		_use_or_dodge()
+	elif intent().consume(&"attack"):
+		transition_to(&"Attack")
+	else:
+		return false
+	return true
+
+
+## Roll, or a side-hop / backflip while locked on, depending on the stick.
+func start_dodge() -> void:
+	var dodge: StringName = &"Roll"
+	if actor.lock_on.is_engaged():
+		dodge = CombatRules.dodge_for(actor.intent.move_world, actor.forward())
+	transition_to(dodge, {&"direction": input_direction_or_forward()})
+
+
+## Things in reach win over dodging, except when steering a dodge while locked on.
+func _use_or_dodge() -> void:
+	var focus: Interactable = actor.sensor.focus
+	if focus == null or (actor.lock_on.is_engaged() and has_move_input()):
+		start_dodge()
+	elif focus.hold_s > 0.0:
+		transition_to(&"Interact", {&"interactable": focus})
+	else:
+		focus.interact(actor)
+
+
 ## Enters Slide if the last move ran into (or landed on) a slope too steep to stand on.
 ## [param approach] is the velocity from just before that move, since the impact removes it.
 func try_slide(approach: Vector3) -> bool:

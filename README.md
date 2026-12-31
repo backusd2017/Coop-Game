@@ -9,4 +9,4 @@ horror underneath. Two heroes — **Wren** (Astral Loom) and **Sable** (Void Ink
 - **Art pipeline:** [`docs/ASSET_SWAP_GUIDE.md`](docs/ASSET_SWAP_GUIDE.md)
 - **Plan & test checklists:** [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
-Status: **Phase 0 (architecture) complete** — gameplay code begins in Phase 1.
+Status: **Phase 2 (lock-on, combat & AI companion) complete** — awaiting playtest feedback.

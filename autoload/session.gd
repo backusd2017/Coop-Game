@@ -13,6 +13,9 @@ signal reconnected(slot: int)
 enum Mode { SOLO, CO_OP }
 
 const SWAP_COOLDOWN_S: float = 0.4
+## Solo: how long the AI partner gets to reach a downed player before control swaps to it.
+const RESCUE_WINDOW_S: float = 4.0
+const PING_RANGE_M: float = 40.0
 
 var mode: Mode = Mode.SOLO
 ## Wren first, Sable second. Persistent across zone loads.
@@ -22,6 +25,7 @@ var controllers: Array[PlayerController] = []
 var transition_locked: bool = false
 
 var _swap_cooldown: float = 0.0
+var _rescue_left: float = 0.0
 
 
 func _ready() -> void:
@@ -33,6 +37,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_swap_cooldown = maxf(_swap_cooldown - delta, 0.0)
+	if _rescue_left > 0.0 and not get_tree().paused:
+		_tick_rescue(delta)
 
 
 ## Called by Main after it spawns the party and controllers. Resets device routing to solo
@@ -42,6 +48,9 @@ func register(new_party: Array[Protagonist], new_controllers: Array[PlayerContro
 	controllers = new_controllers
 	transition_locked = false
 	_swap_cooldown = 0.0
+	_rescue_left = 0.0
+	for hero: Protagonist in party:
+		hero.downed.connect(_on_hero_downed.bind(hero))
 	InputManager.reset_to_solo()
 
 
@@ -88,10 +97,14 @@ func request_swap(slot: int) -> bool:
 	var other: Protagonist = get_partner(current)
 	if current == null or other == null or not other.can_take_control():
 		return false
+	_rescue_left = 0.0
 	controllers[0].control(other, true)
-	# The hero we left keeps helping: it follows the new leader (Phase 2: holds if on a HoldPoint).
+	# The hero we left keeps helping: it follows, or stays put if it was left on a HoldPoint.
 	current.companion_brain.set_leader(other)
-	current.companion_brain.follow()
+	if HoldPoint.find_at(get_tree(), current.global_position) != null:
+		current.companion_brain.hold()
+	else:
+		current.companion_brain.follow()
 	_swap_cooldown = SWAP_COOLDOWN_S
 	control_changed.emit(0, other)
 	Events.active_character_swapped.emit(0, other)
@@ -99,8 +112,7 @@ func request_swap(slot: int) -> bool:
 	return true
 
 
-## Companion Command button. Phase 1 placeholder: toggles Follow / Hold. (Phase 2: tap =
-## Synergy!, hold = command wheel; co-op = ping.)
+## Companion Command tap: toggles Follow / Hold. (Phase 3: tap = Synergy!)
 func companion_command(slot: int) -> void:
 	if mode != Mode.SOLO or slot != 0:
 		return
@@ -110,6 +122,51 @@ func companion_command(slot: int) -> void:
 	companion.companion_brain.toggle_hold()
 	Events.toast_requested.emit(
 			"%s: %s" % [companion.display_name(), companion.companion_brain.mode_label()], 0)
+
+
+## An order from the command wheel: &"follow", &"assist" or &"hold" (at the player's position).
+func companion_order(order: StringName) -> void:
+	var companion: Protagonist = get_companion()
+	if companion == null:
+		return
+	match order:
+		&"follow":
+			companion.companion_brain.follow()
+		&"assist":
+			companion.companion_brain.assist()
+		&"hold":
+			companion.companion_brain.hold_at(get_controlled(0).global_position)
+		_:
+			push_error("Session: unknown companion order '%s'" % order)
+	Events.toast_requested.emit(
+			"%s: %s" % [companion.display_name(), companion.companion_brain.mode_label()], 0)
+
+
+## Co-op: marks what [param slot] is looking at (or locked onto) for both players.
+func ping(slot: int) -> void:
+	var hero: Protagonist = get_controlled(slot)
+	if hero == null or get_tree().paused:
+		return
+	var point: Vector3 = hero.global_position + hero.forward() * 3.0
+	if hero.lock_on.target != null:
+		point = hero.lock_on.target.global_position
+	else:
+		var view: Camera3D = controllers[slot].camera.camera
+		var from: Vector3 = view.global_position
+		var hit: Dictionary = hero.get_world_3d().direct_space_state.intersect_ray(
+				PhysicsRayQueryParameters3D.create(from, from - view.global_basis.z * PING_RANGE_M,
+						Layers.MASK_GROUND | Layers.PHYS_ENEMY))
+		if not hit.is_empty():
+			point = hit[&"position"]
+	PingMarker.spawn(hero.get_parent(), point,
+			(hero.data.greybox_material as StandardMaterial3D).albedo_color)
+
+
+## Everyone back on their feet after a wipe. Main calls this while the screen is black.
+func restore_party() -> void:
+	for hero: Protagonist in party:
+		hero.combat.restore()
+	transition_locked = false
 
 
 ## Drop-in: Player 2 joins on [param pad] and takes the hero Player 1 isn't using.
@@ -183,6 +240,28 @@ func _set_mode(new_mode: Mode) -> void:
 	mode = new_mode
 	mode_changed.emit(mode)
 	Events.game_mode_changed.emit(mode)
+
+
+func _on_hero_downed(hero: Protagonist) -> void:
+	var partner: Protagonist = get_partner(hero)
+	if partner == null or partner.is_downed():
+		_rescue_left = 0.0
+		transition_locked = true
+		Events.party_wiped.emit()
+	elif mode == Mode.SOLO and hero == get_controlled(0):
+		_rescue_left = RESCUE_WINDOW_S
+
+
+## Solo and down: the AI partner has a moment to reach the player, then control swaps to it.
+func _tick_rescue(delta: float) -> void:
+	var hero: Protagonist = get_controlled(0)
+	if mode != Mode.SOLO or hero == null or not hero.is_downed():
+		_rescue_left = 0.0
+	elif hero.revive_zone.progress <= 0.0:
+		_rescue_left -= delta
+		if _rescue_left <= 0.0:
+			_swap_cooldown = 0.0
+			request_swap(0)
 
 
 func _on_join_requested(device: int) -> void:

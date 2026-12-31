@@ -5,6 +5,8 @@ extends GutTest
 const MAIN_SCENE: PackedScene = preload("res://main/main.tscn")
 
 var main: Node
+## Zone to boot; Phase 2 tests override it.
+var zone_path: String = "res://tests/scenes/test_room_phase1.tscn"
 var wren: Protagonist
 var sable: Protagonist
 var viewport_manager: ViewportManager
@@ -12,6 +14,7 @@ var viewport_manager: ViewportManager
 
 func before_each() -> void:
 	main = MAIN_SCENE.instantiate()
+	main.set(&"default_zone", zone_path)
 	add_child_autofree(main)
 	viewport_manager = main.get_node(^"%ViewportManager") as ViewportManager
 	wren = Session.party[0]

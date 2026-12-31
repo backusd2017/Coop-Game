@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/props/sign_post.gd" id="1_sign"]
+[ext_resource type="Material" path="res://core/visual/greybox/interactable_orange.tres" id="2_orange"]
+[ext_resource type="Script" path="res://components/interactable.gd" id="3_interactable"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sign"]
+size = Vector3(0.9, 1.4, 0.2)
+
+[sub_resource type="BoxMesh" id="BoxMesh_post"]
+size = Vector3(0.12, 1, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_board"]
+size = Vector3(0.95, 0.55, 0.08)
+
+[node name="SignPost" type="StaticBody3D"]
+collision_mask = 0
+script = ExtResource("1_sign")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.7, 0)
+shape = SubResource("BoxShape3D_sign")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.5, 0)
+mesh = SubResource("BoxMesh_post")
+surface_material_override/0 = ExtResource("2_orange")
+
+[node name="Board" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.15, 0)
+mesh = SubResource("BoxMesh_board")
+surface_material_override/0 = ExtResource("2_orange")
+
+[node name="Interactable" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_interactable")
+prompt = "Read"

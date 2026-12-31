@@ -6,6 +6,9 @@ extends CharacterBody3D
 ## States (states/*.gd) call the movement helpers below; this script owns no state logic.
 
 signal state_changed(state: StringName)
+## Ran out of hearts / was revived by the partner.
+signal downed
+signal revived
 
 ## Soft push between the two heroes (they don't collide physically).
 const SEPARATION_RADIUS_M: float = 0.9
@@ -20,7 +23,7 @@ const MIN_SLOPE_NORMAL_Y: float = 0.17
 var intent: CharacterIntent = CharacterIntent.new()
 ## Slot controlling this hero, or -1 when the AI companion drives it.
 var controller_slot: int = -1
-## True during roll i-frames (consumed by the Phase 2 damage pipeline).
+## True during dodge i-frames.
 var invulnerable: bool = false
 
 var _exclude_self: Array[RID] = []
@@ -29,6 +32,14 @@ var _exclude_self: Array[RID] = []
 @onready var state_machine: StateMachine = %StateMachine
 @onready var companion_brain: CompanionBrain = %CompanionBrain
 @onready var ledge_probe: LedgeProbe = %LedgeProbe
+@onready var nav_agent: NavigationAgent3D = %NavigationAgent3D
+@onready var health: HealthComponent = %Health
+@onready var hurtbox: Hurtbox = %Hurtbox
+@onready var hitbox: Hitbox = %Hitbox
+@onready var combat: HeroCombat = %Combat
+@onready var lock_on: LockOnComponent = %LockOn
+@onready var sensor: InteractionSensor = %InteractionSensor
+@onready var revive_zone: ReviveZone = %ReviveZone
 
 
 func _ready() -> void:
@@ -37,6 +48,10 @@ func _ready() -> void:
 	collision_mask = Layers.MASK_PROTAGONIST_BODY
 	_exclude_self = [get_rid()]
 	visual.apply_greybox_material(data.greybox_material)
+	combat.setup(self)
+	lock_on.setup(self)
+	revive_zone.setup(self)
+	(%Reticle as LockOnReticle).setup(self)
 	state_machine.state_changed.connect(_on_state_changed)
 	state_machine.setup(self)
 	companion_brain.setup(self)
@@ -44,6 +59,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if combat.tick(delta):
+		return
+	lock_on.update(delta)
+	sensor.update(self)
 	state_machine.physics_update(delta)
 	visual.set_locomotion(planar_speed(), data.run_speed)
 
@@ -54,6 +73,7 @@ func _physics_process(delta: float) -> void:
 func set_controller(slot: int) -> void:
 	controller_slot = slot
 	intent.clear()
+	lock_on.release()
 	companion_brain.set_active(slot < 0)
 
 
@@ -61,9 +81,17 @@ func is_human_controlled() -> bool:
 	return controller_slot >= 0
 
 
-## Whether control may be swapped onto this hero (Phase 2: false while downed).
+## Whether control may be swapped onto this hero.
 func can_take_control() -> bool:
-	return true
+	return not is_downed()
+
+
+func is_downed() -> bool:
+	return state_machine.current_name() == &"Downed"
+
+
+func revive() -> void:
+	combat.revive()
 
 
 func display_name() -> String:

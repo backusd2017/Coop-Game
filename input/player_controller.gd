@@ -4,7 +4,7 @@ extends Node
 ##
 ## Each physics tick it converts that slot's input into world space using its own camera and
 ## writes the controlled hero's [CharacterIntent]. It also feeds its camera rig look input and
-## forwards session-level buttons (swap, companion command) to [code]Session[/code].
+## forwards swaps to [code]Session[/code]. Companion commands live in [member commands].
 
 ## Exponent applied to right-stick deflection for finer aim near the centre.
 const LOOK_STICK_CURVE: float = 1.6
@@ -12,10 +12,14 @@ const LOOK_STICK_CURVE: float = 1.6
 var slot: int = 0
 var camera: PlayerCamera
 var character: Protagonist
+var commands: CompanionCommandInput
 
 
 func _ready() -> void:
 	process_physics_priority = -50
+	commands = CompanionCommandInput.new()
+	commands.name = "Commands"
+	add_child(commands)
 
 
 func _notification(what: int) -> void:
@@ -27,6 +31,7 @@ func _notification(what: int) -> void:
 
 func setup(new_slot: int, new_camera: PlayerCamera) -> void:
 	slot = new_slot
+	commands.slot = new_slot
 	camera = new_camera
 	camera.controller = self
 
@@ -58,19 +63,20 @@ func _physics_process(delta: float) -> void:
 	var move: Vector3 = basis.x * stick.x + basis.z * stick.y
 	move.y = 0.0
 	intent.move_world = move.limit_length(1.0)
+	intent.view_forward = -basis.z
 
 	for action: StringName in PlayerActionMap.CHARACTER_BUTTONS:
 		intent.set_held(action, InputManager.is_pressed(slot, action))
 
 	if InputManager.is_just_pressed(slot, &"swap_character"):
 		Session.request_swap(slot)
-	if InputManager.is_just_pressed(slot, &"companion_command"):
-		Session.companion_command(slot)
 
 
 ## Orbit input for this frame in degrees (x = yaw right, y = pitch down). Called by the camera
 ## every render frame so mouse look stays smooth at any refresh rate.
 func get_look_input(delta: float) -> Vector2:
+	if commands.is_open:
+		return Vector2.ZERO  # the stick is choosing a command
 	var stick: Vector2 = InputManager.get_camera_vector(slot)
 	if stick.length_squared() > 0.0:
 		stick = stick.normalized() * pow(minf(stick.length(), 1.0), LOOK_STICK_CURVE)

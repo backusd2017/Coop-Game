@@ -1,0 +1,142 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://actors/enemies/enemy_base.gd" id="1_enemy"]
+[ext_resource type="Script" path="res://core/visual/visual_root.gd" id="2_visual"]
+[ext_resource type="Material" path="res://core/visual/greybox/facing_marker.tres" id="3_facing"]
+[ext_resource type="Script" path="res://core/state_machine/state_machine.gd" id="4_sm"]
+[ext_resource type="Script" path="res://components/health_component.gd" id="5_health"]
+[ext_resource type="Script" path="res://components/hurtbox.gd" id="6_hurtbox"]
+[ext_resource type="Script" path="res://components/hitbox.gd" id="7_hitbox"]
+[ext_resource type="Script" path="res://components/lock_on_target.gd" id="8_lock"]
+[ext_resource type="Script" path="res://components/perception_component.gd" id="9_perception"]
+[ext_resource type="Script" path="res://actors/enemies/states/idle.gd" id="s_Idle"]
+[ext_resource type="Script" path="res://actors/enemies/states/alert.gd" id="s_Alert"]
+[ext_resource type="Script" path="res://actors/enemies/states/chase.gd" id="s_Chase"]
+[ext_resource type="Script" path="res://actors/enemies/states/telegraph.gd" id="s_Telegraph"]
+[ext_resource type="Script" path="res://actors/enemies/states/attack.gd" id="s_Attack"]
+[ext_resource type="Script" path="res://actors/enemies/states/recover.gd" id="s_Recover"]
+[ext_resource type="Script" path="res://actors/enemies/states/stagger.gd" id="s_Stagger"]
+[ext_resource type="Script" path="res://actors/enemies/states/dead.gd" id="s_Dead"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.42
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
+radius = 0.4
+height = 1.74
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_nose"]
+top_radius = 0.0
+bottom_radius = 0.12
+height = 0.3
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_club"]
+top_radius = 0.13
+bottom_radius = 0.05
+height = 0.95
+
+[node name="EnemyBase" type="CharacterBody3D"]
+collision_layer = 8
+collision_mask = 16399
+script = ExtResource("1_enemy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_visual")
+
+[node name="ModelOffset" type="Node3D" parent="VisualRoot"]
+
+[node name="GreyboxModel" type="Node3D" parent="VisualRoot/ModelOffset"]
+
+[node name="Body" type="MeshInstance3D" parent="VisualRoot/ModelOffset/GreyboxModel" groups=["greybox_tint"]]
+position = Vector3(0, 0.87, 0)
+mesh = SubResource("CapsuleMesh_body")
+
+[node name="Nose" type="MeshInstance3D" parent="VisualRoot/ModelOffset/GreyboxModel"]
+position = Vector3(0, 1.4, -0.46)
+rotation = Vector3(-1.5708, 0, 0)
+mesh = SubResource("CylinderMesh_nose")
+surface_material_override/0 = ExtResource("3_facing")
+
+[node name="Sockets" type="Node3D" parent="VisualRoot/ModelOffset/GreyboxModel"]
+
+[node name="hand_r" type="Marker3D" parent="VisualRoot/ModelOffset/GreyboxModel/Sockets"]
+position = Vector3(0.46, 1.05, -0.1)
+
+[node name="Club" type="MeshInstance3D" parent="VisualRoot/ModelOffset/GreyboxModel/Sockets/hand_r"]
+position = Vector3(0, 0, -0.5)
+rotation = Vector3(-1.5708, 0, 0)
+mesh = SubResource("CylinderMesh_club")
+surface_material_override/0 = ExtResource("3_facing")
+
+[node name="StateMachine" type="Node" parent="." node_paths=PackedStringArray("initial_state")]
+unique_name_in_owner = true
+script = ExtResource("4_sm")
+initial_state = NodePath("Idle")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("s_Idle")
+
+[node name="Alert" type="Node" parent="StateMachine"]
+script = ExtResource("s_Alert")
+
+[node name="Chase" type="Node" parent="StateMachine"]
+script = ExtResource("s_Chase")
+
+[node name="Telegraph" type="Node" parent="StateMachine"]
+script = ExtResource("s_Telegraph")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("s_Attack")
+
+[node name="Recover" type="Node" parent="StateMachine"]
+script = ExtResource("s_Recover")
+
+[node name="Stagger" type="Node" parent="StateMachine"]
+script = ExtResource("s_Stagger")
+
+[node name="Dead" type="Node" parent="StateMachine"]
+script = ExtResource("s_Dead")
+
+[node name="Health" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_health")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+unique_name_in_owner = true
+collision_layer = 64
+collision_mask = 0
+monitoring = false
+script = ExtResource("6_hurtbox")
+faction = 1
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Hitbox" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("7_hitbox")
+
+[node name="LockOnTarget" type="Node3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 1.1, 0)
+script = ExtResource("8_lock")
+hostile = true
+reticle_height = 1.15
+
+[node name="Perception" type="Node3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 1.5, 0)
+script = ExtResource("9_perception")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+unique_name_in_owner = true
+path_desired_distance = 0.6
+path_height_offset = 0.4
+target_desired_distance = 0.5
