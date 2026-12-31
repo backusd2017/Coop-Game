@@ -38,7 +38,10 @@ func physics_update(delta: float) -> void:
 	actor.invulnerable = (time_in_state >= data.roll_iframes_start_s
 			and time_in_state <= data.roll_iframes_end_s)
 	actor.apply_gravity(delta)
+	var approach: Vector3 = actor.velocity
 	actor.move_body()
+	if try_slide(approach):
+		return
 
 	_airborne_time = 0.0 if actor.is_on_floor() else _airborne_time + delta
 	if _airborne_time > AIRBORNE_GRACE_S:

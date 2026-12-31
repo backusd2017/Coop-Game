@@ -318,7 +318,7 @@ Protagonist (CharacterBody3D)        actors/protagonist/protagonist.gd
 │   └── ReticleAnchor (Marker3D)     overhead
 ├── StateMachine (Node)              core/state_machine/state_machine.gd
 │   └── Idle, Move, Roll, SideHop, Backflip, Attack, ChargeSpin, Shield, Cast,
-│       Interact, Push, LedgeJump, Climb, Fall, Hurt, Downed, Talk
+│       Interact, Push, Jump, Slide, Climb, Fall, Hurt, Downed, Talk
 ├── Components
 │   ├── HealthComponent              quarter-heart HP (4 HP = 1 heart)
 │   ├── DreadComponent
@@ -329,7 +329,7 @@ Protagonist (CharacterBody3D)        actors/protagonist/protagonist.gd
 │   ├── LockOnComponent
 │   ├── SpellCaster
 │   ├── VeilVision                   owns this character's Veil-sight state
-│   ├── LedgeProbe                   RayCast3Ds: chest, head, forward-down
+│   ├── LedgeProbe                   ray queries: jumpable gap ahead (AI), ground below
 │   └── ReviveZone (Area3D)          active while Downed
 ├── NavigationAgent3D                used only when AI-driven
 └── CompanionBrain (Node)            actors/companion/companion_brain.gd (disabled when human)
@@ -359,7 +359,15 @@ stateDiagram-v2
   Move --> Cast: cast_spell
   Idle --> Interact: context_action + focused interactable
   Move --> Push: pushing block ≥ 0.3 s
-  Move --> LedgeJump: run off ledge at speed
+  Idle --> Jump: jump
+  Move --> Jump: jump
+  Fall --> Jump: jump ≤ 0.1 s after walking off an edge
+  Jump --> Idle: landed
+  Move --> Slide: into a slope > 46°
+  Roll --> Slide: into a slope > 46°
+  Fall --> Slide: landed on a slope > 46°
+  Jump --> Slide: landed on a slope > 46°
+  Slide --> Idle: back on walkable ground
   Move --> Climb: context_action at climbable ledge
   Move --> Fall: no floor
   Fall --> Idle: landed
@@ -373,20 +381,30 @@ stateDiagram-v2
 **Movement tuning (P1, in `CharacterData`):** walk 2.2 m/s, run 5.5 m/s (stick ≥ 0.55),
 accel 30 m/s², decel 40 m/s², air accel 9 m/s², turn rate 720°/s (×2.5 quick-turn past 150°),
 gravity 22 m/s², max fall 30 m/s. Roll 7.5 m/s for 0.45 s, i-frames 0.08–0.35 s, steerable
-160°/s. Ledge auto-jump when leaving a ledge at ≥ 4 m/s onto a landing `LedgeProbe` finds within
-3.5 m (up 0.5 m / down 6 m, ground normal ≥ 0.7): 5 m/s up, keeping ≥ 90 % run speed — clears a
-2 m gap, and a 3 m gap at full run. No landing found → just walk off. Climb (P2+): ledges
-0.9–2.2 m high with context prompt.
+160°/s. Climb (P2+): ledges 0.9–2.2 m high with context prompt.
+
+**Jump** is always a button press; running off an edge just falls. 6 m/s up (≈ 0.8 m high),
+keeping ground speed — clears a 2 m gap comfortably, never a 4.5 m one. Presses are buffered
+0.15 s before landing and still count 0.1 s after walking off an edge. The AI companion presses
+the same button when `LedgeProbe` finds the floor ending with a landing within 3 m at about the
+same height.
+
+**Slide** (slopes steeper than the 46° floor angle, up to ≈ 80°): the hero scrambles up with their
+run-up speed (capped at run speed, so rolls don't help), is pulled down at 16 m/s² and slides back
+to walkable ground — ≈ 0.6 m up a 50° slope at a full run, less from a standstill. Only gentle
+sideways steering; no jump or roll, so steep slopes can't be climbed. (Exception: wedged between
+slopes for 0.25 s → jump works, so nobody gets stuck.)
 
 **Level-geometry rules that follow from this:**
-- Floor max angle 46°: 30° slopes walk, 50° slopes block.
+- Floor max angle 46°: 30° slopes walk, 50° slopes slide you back down. Make steep slopes that
+  must not be passable taller than ≈ 1.5 m (jump + scramble).
 - `CharacterBody3D` does not step up; anything taller than ~0.1 m is a wall. **Stairs are visual
   steps (no collision) over an invisible ramp collider through the step nosings** — see the
   stairs in `tests/scenes/test_room_phase1.tscn`.
 - A positive rotation about X tilts a box's −Z end up; ramps are tested by walking up them in
-  `tests/integration/test_phase1_smoke.gd`.
+  `tests/integration/test_phase1_movement.gd`.
 
-Phase 1 implements the `Idle`, `Move`, `Roll`, `Fall` and `LedgeJump` states; the rest arrive with
+Phase 1 implements the `Idle`, `Move`, `Roll`, `Fall`, `Jump` and `Slide` states; the rest arrive with
 their phase. Protagonists don't collide with each other: `move_body` adds a soft separation push
 (radius 0.9 m) against the `protagonists` group.
 

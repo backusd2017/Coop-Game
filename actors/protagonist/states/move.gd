@@ -1,5 +1,5 @@
 extends ProtagonistState
-## Analog walk → run on the ground. Running off a ledge triggers the auto-jump.
+## Analog walk → run on the ground. Walking off an edge falls; only the jump button jumps.
 
 
 func enter(_msg: Dictionary) -> void:
@@ -17,13 +17,15 @@ func physics_update(delta: float) -> void:
 		actor.accelerate_planar(Vector3.ZERO, data.deceleration, delta)
 	actor.apply_gravity(delta)
 
-	var was_on_floor: bool = actor.is_on_floor()
+	var approach: Vector3 = actor.velocity
 	actor.move_body()
 
-	if was_on_floor and not actor.is_on_floor():
-		transition_to(&"LedgeJump" if actor.should_auto_jump() else &"Fall")
+	if actor.is_on_floor() and intent().consume(&"jump"):
+		transition_to(&"Jump")
+	elif try_slide(approach):
+		return
 	elif not actor.is_on_floor():
-		transition_to(&"Fall")
+		transition_to(&"Fall", {&"can_jump": true})
 	elif intent().consume(&"context_action"):
 		transition_to(&"Roll", {&"direction": input_direction_or_forward()})
 	elif not moving and actor.planar_speed() < 0.2:

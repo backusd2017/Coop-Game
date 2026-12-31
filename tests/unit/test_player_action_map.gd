@@ -104,6 +104,27 @@ func _register_test_action(action: StringName, binding: DeviceBinding) -> void:
 		InputMap.action_add_event(action, event)
 
 
+func test_jump_and_roll_are_on_separate_buttons() -> void:
+	var key: InputEventKey = InputEventKey.new()
+	key.device = InputEvent.DEVICE_ID_KEYBOARD
+	key.pressed = true
+	key.physical_keycode = KEY_SPACE
+	assert_true(InputMap.event_is_action(key, &"jump"), "Space jumps")
+	assert_false(InputMap.event_is_action(key, &"context_action"), "Space no longer rolls")
+	key.physical_keycode = KEY_CTRL
+	assert_true(InputMap.event_is_action(key, &"context_action"), "Ctrl rolls")
+
+	var expected: Dictionary[StringName, JoyButton] = {
+		&"jump": JOY_BUTTON_A, &"context_action": JOY_BUTTON_B, &"use_item": JOY_BUTTON_LEFT_STICK}
+	for action: StringName in expected:
+		var pad: InputEventJoypadButton = InputEventJoypadButton.new()
+		pad.button_index = expected[action]
+		pad.pressed = true
+		for other: StringName in PlayerActionMap.SLOT_ACTIONS:
+			assert_eq(InputMap.event_is_action(pad, other), other == action,
+					"pad button %d vs %s" % [expected[action], other])
+
+
 func test_project_defines_every_slot_action() -> void:
 	for action: StringName in PlayerActionMap.SLOT_ACTIONS:
 		assert_true(InputMap.has_action(action), "missing canonical action %s" % action)

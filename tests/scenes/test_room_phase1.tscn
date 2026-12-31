@@ -250,7 +250,7 @@ modulate = Color(1, 0.96, 0.86, 1)
 outline_modulate = Color(0.12, 0.08, 0.14, 1)
 font_size = 64
 outline_size = 16
-text = "Phase 1 test room\nWASD/left stick · Space/A roll · Tab/RB swap"
+text = "Phase 1 test room\nWASD/left stick · Space/A jump · Ctrl/B roll · Tab/RB swap"
 
 [node name="SignPlateau" type="Label3D" parent="Signs"]
 position = Vector3(-14, 3.2, -10)
@@ -260,7 +260,7 @@ modulate = Color(1, 0.96, 0.86, 1)
 outline_modulate = Color(0.12, 0.08, 0.14, 1)
 font_size = 64
 outline_size = 16
-text = "1 m ledge — run off it to auto-jump"
+text = "1 m ledge — walk or jump off"
 
 [node name="SignGapA" type="Label3D" parent="Signs"]
 position = Vector3(12, 4.2, -12)
@@ -270,7 +270,7 @@ modulate = Color(1, 0.96, 0.86, 1)
 outline_modulate = Color(0.12, 0.08, 0.14, 1)
 font_size = 64
 outline_size = 16
-text = "2 m gap — run to auto-jump"
+text = "2 m gap — run and jump"
 
 [node name="SignGapB" type="Label3D" parent="Signs"]
 position = Vector3(21.25, 4.2, -12)
@@ -280,7 +280,7 @@ modulate = Color(1, 0.96, 0.86, 1)
 outline_modulate = Color(0.12, 0.08, 0.14, 1)
 font_size = 64
 outline_size = 16
-text = "4.5 m gap — too far, you just drop"
+text = "4.5 m gap — too far to jump"
 
 [node name="SignStairs" type="Label3D" parent="Signs"]
 position = Vector3(0, 3.6, -12)
@@ -300,7 +300,7 @@ modulate = Color(1, 0.96, 0.86, 1)
 outline_modulate = Color(0.12, 0.08, 0.14, 1)
 font_size = 64
 outline_size = 16
-text = "30° walkable · 50° too steep"
+text = "30° walkable · 50° slides you back down"
 
 [node name="SignPillars" type="Label3D" parent="Signs"]
 position = Vector3(-12, 6.8, 11)

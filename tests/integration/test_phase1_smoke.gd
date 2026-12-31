@@ -1,52 +1,5 @@
-extends GutTest
-## Phase 1 integration: boots the real main.tscn (with the Phase 1 test room) and drives it
-## through simulated input. Covers solo boot, movement, roll, swap, drop-in/out, layouts,
-## the ledge auto-jump and companion regroup.
-
-const MAIN_SCENE: PackedScene = preload("res://main/main.tscn")
-
-var main: Node
-var wren: Protagonist
-var sable: Protagonist
-var viewport_manager: ViewportManager
-
-
-func before_each() -> void:
-	main = MAIN_SCENE.instantiate()
-	add_child_autofree(main)
-	viewport_manager = main.get_node(^"%ViewportManager") as ViewportManager
-	wren = Session.party[0]
-	sable = Session.party[1]
-	await wait_physics_frames(10)
-
-
-func after_each() -> void:
-	for action: StringName in PlayerActionMap.SLOT_ACTIONS:
-		for slot: int in InputManager.MAX_SLOTS:
-			var slot_action: StringName = InputManager.action_name(slot, action)
-			if InputMap.has_action(slot_action):
-				Input.action_release(slot_action)
-	Settings.set_value(&"split_orientation", Settings.SplitOrientation.SIDE_BY_SIDE)
-
-
-func _hold(action: StringName, slot: int = 0) -> void:
-	Input.action_press(InputManager.action_name(slot, action))
-
-
-func _release(action: StringName, slot: int = 0) -> void:
-	Input.action_release(InputManager.action_name(slot, action))
-
-
-func _tap(action: StringName, slot: int = 0) -> void:
-	_hold(action, slot)
-	await wait_physics_frames(2)
-	_release(action, slot)
-
-
-## Places [param hero] facing +X with slot 0's camera directly behind it.
-func _place_facing_east(hero: Protagonist, position: Vector3) -> void:
-	hero.teleport(Transform3D(Basis(Vector3.UP, -PI / 2.0), position))
-	Session.controllers[0].camera.snap_behind()
+extends "res://tests/integration/phase1_test_base.gd"
+## Phase 1 session tests: solo boot, swap, drop-in/out, layouts and the AI companion.
 
 
 func test_boots_into_solo() -> void:
@@ -57,29 +10,6 @@ func test_boots_into_solo() -> void:
 	assert_eq(wren.controller_slot, 0)
 	assert_true(sable.companion_brain.active, "Sable is the AI companion")
 	assert_true(wren.is_on_floor(), "Wren spawned on the ground")
-
-
-func test_move_forward_is_camera_relative() -> void:
-	var start: Vector3 = wren.global_position
-	_hold(&"move_forward")
-	await wait_seconds(0.6)
-	_release(&"move_forward")
-	var moved: Vector3 = wren.global_position - start
-	assert_lt(moved.z, -1.5, "forward (camera faces -Z at spawn) moves toward -Z")
-	assert_lt(absf(moved.x), 0.3)
-	assert_almost_eq(wren.planar_speed(), wren.data.run_speed, 0.6, "keyboard = full run")
-
-
-func test_roll_has_iframes_and_returns_to_ground_state() -> void:
-	_hold(&"context_action")
-	await wait_physics_frames(2)
-	_release(&"context_action")
-	assert_eq(wren.state_machine.current_name(), &"Roll")
-	await wait_seconds(0.15)
-	assert_true(wren.invulnerable, "i-frames mid-roll")
-	await wait_seconds(0.5)
-	assert_ne(wren.state_machine.current_name(), &"Roll")
-	assert_false(wren.invulnerable)
 
 
 func test_swap_hands_control_and_respects_cooldown() -> void:
@@ -189,31 +119,23 @@ func test_co_op_players_move_independently() -> void:
 	Session.leave(1)
 
 
-func test_auto_jump_clears_two_metre_gap() -> void:
-	_place_facing_east(wren, Vector3(6.0, 2.05, -12.0))
-	await wait_physics_frames(3)
-	_hold(&"move_forward")
+func test_companion_jumps_a_gap_to_follow() -> void:
+	_place_facing_east(wren, Vector3(17.5, 2.05, -12.0))
+	sable.teleport(Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(5.5, 2.05, -12.0)))
 	var jumped: bool = false
-	var elapsed: float = 0.0
-	while elapsed < 2.0 and wren.global_position.x < 15.0:
+	for i: int in 150:
 		await wait_physics_frames(1)
-		elapsed += 1.0 / 60.0
-		jumped = jumped or wren.state_machine.current_name() == &"LedgeJump"
-	_release(&"move_forward")
-	await wait_physics_frames(5)
-	assert_true(jumped, "running off the ledge triggered the auto-jump")
-	assert_gt(wren.global_position.x, 13.0, "landed on platform B")
-	assert_gt(wren.global_position.y, 1.9, "still at platform height")
+		jumped = jumped or sable.state_machine.current_name() == &"Jump"
+	assert_true(jumped, "Sable pressed jump at the edge")
+	assert_gt(sable.global_position.x, 13.0, "and reached platform B")
+	assert_gt(sable.global_position.y, 1.9)
 
 
-func test_wide_gap_is_too_far() -> void:
-	_place_facing_east(wren, Vector3(16.5, 2.05, -12.0))
-	await wait_physics_frames(3)
-	_hold(&"move_forward")
-	await wait_seconds(1.6)
-	_release(&"move_forward")
-	await wait_seconds(0.5)
-	assert_lt(wren.global_position.y, 0.5, "no auto-jump: dropped into the 4.5 m gap")
+func test_companion_regroups_when_leader_is_up_a_steep_slope() -> void:
+	wren.teleport(Transform3D(Basis.IDENTITY, Vector3(-34.0, 4.65, -8.0)))
+	sable.teleport(Transform3D(Basis.IDENTITY, Vector3(-34.0, 0.05, -1.0)))
+	await wait_seconds(5.0)
+	assert_gt(sable.global_position.y, 4.0, "gave up scrambling and teleported up to Wren")
 
 
 func test_companion_regroups_when_far_behind() -> void:
@@ -232,40 +154,3 @@ func test_companion_hold_toggle() -> void:
 	assert_lt(sable.global_position.distance_to(held_at), 0.3, "holding companion stays put")
 	Session.companion_command(0)
 	assert_eq(sable.companion_brain.mode, CompanionBrain.Mode.FOLLOW)
-
-
-## Runs [param hero] (slot 0) toward −Z from [param start] for [param seconds]; returns its end position.
-func _run_north(start: Vector3, seconds: float) -> Vector3:
-	wren.teleport(Transform3D(Basis.IDENTITY, start))
-	Session.controllers[0].camera.snap_behind()
-	await wait_physics_frames(3)
-	_hold(&"move_forward")
-	await wait_seconds(seconds)
-	_release(&"move_forward")
-	await wait_physics_frames(10)
-	return wren.global_position
-
-
-func test_plateau_ramp_leads_up_to_plateau() -> void:
-	var end: Vector3 = await _run_north(Vector3(-14.0, 0.05, 3.0), 2.0)
-	assert_gt(end.y, 0.9, "walked up the ramp onto the 1 m plateau (end %s)" % end)
-
-
-func test_jump_ramp_leads_up_to_platform_a() -> void:
-	var end: Vector3 = await _run_north(Vector3(8.0, 0.05, 4.0), 2.5)
-	assert_gt(end.y, 1.9, "walked up the ramp onto the 2 m platform (end %s)" % end)
-
-
-func test_stairs_are_climbable() -> void:
-	var end: Vector3 = await _run_north(Vector3(0.0, 0.05, -7.0), 1.2)
-	assert_gt(end.y, 1.4, "climbed the stairs onto the landing (end %s)" % end)
-
-
-func test_thirty_degree_slope_is_walkable() -> void:
-	var end: Vector3 = await _run_north(Vector3(-28.0, 0.05, 2.0), 2.0)
-	assert_gt(end.y, 2.9, "reached the top of the 30° slope (end %s)" % end)
-
-
-func test_fifty_degree_slope_is_too_steep() -> void:
-	var end: Vector3 = await _run_north(Vector3(-34.0, 0.05, 2.0), 2.0)
-	assert_lt(end.y, 2.0, "the 50° slope can't be climbed (end %s)" % end)

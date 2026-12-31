@@ -51,20 +51,21 @@ an instant character swap.
 - [x] `PlayerCamera`: orbit (stick + mouse), spring-arm collision, auto-recenter, `camera_reset`,
       interpolated follow, swap blend, per-layout camera profiles
 - [x] Protagonist base scene + `VisualRoot` (procedural greybox animator) + Wren/Sable inherited
-      scenes; states: Idle, Move, Roll, Fall, LedgeJump (auto-jump)
+      scenes; states: Idle, Move, Roll, Fall, Jump (button), Slide (steep slopes)
 - [x] `Session`: solo/co-op mode, drop-in on Start, drop-out (pause menu + disconnect prompt),
       instant swap with cooldown, companion placeholder (follow / hold toggle + regroup)
 - [x] Minimal pause menu: Resume · Split orientation · Leave (P2) · Quit
 - [x] Debug overlay (F3) + debug keys F1/F2
 - [x] `tests/scenes/test_room_phase1.tscn`: flat ground, ramps, steps, a 1 m ledge, a gap for
-      auto-jump, pillars for camera collision, a narrow corridor
+      jumping, pillars for camera collision, a narrow corridor
 - [x] GUT: `DeviceBinding` action generation, `CharacterIntent` buffering, layout rect math,
       layers; integration test that boots `main.tscn` and drives swap, join/leave, layouts,
-      auto-jump, ramps/stairs/slopes and the companion with simulated input
+      jumping, ramps/stairs/slopes and the companion with simulated input
 
 ### Manual test checklist (handed over at end of phase)
-- Solo with keyboard/mouse: move, orbit, roll, camera collision on pillars, auto-jump the 2 m gap,
-  drop into the 4.5 m gap, ramps / stairs / 30° slope climbable, 50° slope not
+- Solo with keyboard/mouse: move, orbit, jump (Space), roll (Ctrl), camera collision on pillars,
+  jump the 2 m gap, drop into the 4.5 m gap, running off a ledge never jumps by itself,
+  ramps / stairs / 30° slope climbable, 50° slope lets you up a little then slides you back down
 - Solo with a gamepad: same, analog walk ↔ run feels smooth
 - RB / Tab swaps character instantly; camera blends; the other character follows
 - LB / G toggles the companion between follow and hold

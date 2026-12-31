@@ -17,7 +17,7 @@ const HOOK_FALLBACKS: Dictionary[StringName, Array] = {
 	&"sidehop_l": [&"roll"], &"sidehop_r": [&"roll"], &"backflip": [&"roll"],
 	&"attack_2": [&"attack_1"], &"attack_3": [&"attack_1"],
 	&"spin_attack": [&"attack_3", &"attack_1"],
-	&"ledge_jump": [&"fall"], &"land": [&"idle"],
+	&"jump": [&"fall"], &"slide": [&"fall"], &"land": [&"idle"],
 	&"knockback": [&"hurt"], &"downed": [&"hurt"],
 }
 ## Speed ratio thresholds for locomotion hooks.

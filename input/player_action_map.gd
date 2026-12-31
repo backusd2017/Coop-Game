@@ -9,7 +9,7 @@ extends RefCounted
 const SLOT_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_forward", &"move_back",
 	&"camera_left", &"camera_right", &"camera_up", &"camera_down",
-	&"context_action", &"attack", &"cast_spell", &"use_item",
+	&"jump", &"context_action", &"attack", &"cast_spell", &"use_item",
 	&"lock_on", &"shield", &"companion_command", &"swap_character",
 	&"spell_next", &"spell_prev", &"item_next", &"item_prev",
 	&"camera_reset", &"pause", &"inventory",
@@ -17,7 +17,7 @@ const SLOT_ACTIONS: Array[StringName] = [
 
 ## Button-like actions mirrored into a character's [CharacterIntent] every physics tick.
 const CHARACTER_BUTTONS: Array[StringName] = [
-	&"context_action", &"attack", &"cast_spell", &"use_item", &"lock_on", &"shield",
+	&"jump", &"context_action", &"attack", &"cast_spell", &"use_item", &"lock_on", &"shield",
 	&"spell_next", &"spell_prev", &"item_next", &"item_prev",
 ]
 

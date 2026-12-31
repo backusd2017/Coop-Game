@@ -242,7 +242,8 @@ Loop = set Loop Mode in import.
 | `item_get` | | `idle` | Chest / reward pose |
 | `interact` | | `idle` | Open chest, pull lever |
 | `push` | ✓ | `walk` | Push block |
-| `ledge_jump` | | `fall` | Auto-jump |
+| `jump` | | `fall` | Jump |
+| `slide` | ✓ | `fall` | Sliding on a steep slope |
 | `climb_up` | | `idle` | Climb |
 | **`fall`** | ✓ | — | Fall |
 | `land` | | `idle` | Landing |

@@ -25,9 +25,15 @@ extends Resource
 @export var roll_iframes_end_s: float = 0.35
 @export var roll_steer_rate_deg: float = 160.0
 
-@export_group("Ledge auto-jump")
-## Minimum planar speed when leaving a ledge for an automatic jump.
-@export var ledge_jump_min_speed: float = 4.0
-@export var ledge_jump_velocity: float = 5.0
-## How far ahead the landing probe searches.
-@export var ledge_jump_max_distance: float = 3.5
+@export_group("Jump")
+## Upward take-off speed (m/s). With 22 m/s² gravity, 6.0 is ≈ 0.8 m high and ≈ 3 m far at a run.
+@export var jump_velocity: float = 6.0
+## The jump button still works this long after walking off an edge.
+@export var jump_coyote_s: float = 0.1
+
+@export_group("Steep slopes")
+## Downhill pull (m/s²) on slopes too steep to stand on. Higher = less far up, faster back down.
+@export var slide_acceleration: float = 16.0
+@export var slide_max_speed: float = 9.0
+## Uphill speed (m/s) when pushing at a steep slope without a run-up, or landing on one.
+@export var scramble_speed: float = 3.0

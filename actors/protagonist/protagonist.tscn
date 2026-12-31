@@ -8,9 +8,10 @@
 [ext_resource type="Script" path="res://actors/protagonist/states/move.gd" id="6_move"]
 [ext_resource type="Script" path="res://actors/protagonist/states/roll.gd" id="7_roll"]
 [ext_resource type="Script" path="res://actors/protagonist/states/fall.gd" id="8_fall"]
-[ext_resource type="Script" path="res://actors/protagonist/states/ledge_jump.gd" id="9_ledge"]
+[ext_resource type="Script" path="res://actors/protagonist/states/jump.gd" id="9_jump"]
 [ext_resource type="Script" path="res://actors/protagonist/ledge_probe.gd" id="10_probe"]
 [ext_resource type="Script" path="res://actors/companion/companion_brain.gd" id="11_brain"]
+[ext_resource type="Script" path="res://actors/protagonist/states/slide.gd" id="12_slide"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -107,9 +108,11 @@ script = ExtResource("7_roll")
 [node name="Fall" type="Node" parent="StateMachine"]
 script = ExtResource("8_fall")
 
-[node name="LedgeJump" type="Node" parent="StateMachine"]
-script = ExtResource("9_ledge")
-air_control = 0.6
+[node name="Jump" type="Node" parent="StateMachine"]
+script = ExtResource("9_jump")
+
+[node name="Slide" type="Node" parent="StateMachine"]
+script = ExtResource("12_slide")
 
 [node name="LedgeProbe" type="Node3D" parent="."]
 unique_name_in_owner = true

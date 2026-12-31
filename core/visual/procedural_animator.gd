@@ -59,9 +59,12 @@ func _process(delta: float) -> void:
 			var t: float = clampf(_hook_time / _hook_duration, 0.0, 1.0)
 			pitch = -TAU * smoothstep(0.0, 1.0, t)
 			squash = Vector3(1.05, 0.9, 1.05)
-		&"fall", &"ledge_jump":
+		&"fall", &"jump":
 			squash = Vector3(0.94, 1.08, 0.94)
 			pitch = -0.1
+		&"slide":
+			squash = Vector3(1.05, 0.9, 1.05)
+			pitch = -0.3
 		_:
 			# Locomotion & idle: breathing, bob and forward lean scale with speed.
 			_bob_phase += delta * lerpf(2.0, 11.5, clampf(_speed_ratio, 0.0, 1.0))

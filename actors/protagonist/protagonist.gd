@@ -12,6 +12,8 @@ const SEPARATION_RADIUS_M: float = 0.9
 const SEPARATION_SPEED: float = 3.0
 ## Turn faster than turn_rate when reversing sharply so 180° turns don't feel sluggish.
 const QUICK_TURN_ANGLE_RAD: float = 2.6
+## Surfaces steeper than this normal Y (≈ 80°) are walls, not slopes to slide on.
+const MIN_SLOPE_NORMAL_Y: float = 0.17
 
 @export var data: CharacterData
 
@@ -149,15 +151,42 @@ func move_body() -> void:
 	velocity -= push
 
 
-## True if running off the current edge should trigger an automatic jump.
-func should_auto_jump() -> bool:
-	return (planar_speed() >= data.ledge_jump_min_speed
-			and ledge_probe.has_landing(planar_velocity(), data.ledge_jump_max_distance, _exclude_self))
+## Normal of the too-steep-to-stand-on slope touched by the last [method move_body], or
+## [constant Vector3.ZERO] if there is none.
+func steep_slope_normal() -> Vector3:
+	for i: int in get_slide_collision_count():
+		var collision: KinematicCollision3D = get_slide_collision(i)
+		for j: int in collision.get_collision_count():
+			if _is_steep(collision.get_normal(j)):
+				var surface: Vector3 = _surface_normal(collision.get_position(j), collision.get_normal(j))
+				if _is_steep(surface):
+					return surface
+	return Vector3.ZERO
+
+
+## True if the floor ends just ahead along [param heading] and a jump would reach the other side.
+func has_jumpable_gap(heading: Vector3) -> bool:
+	return ledge_probe.has_jumpable_gap(heading, _exclude_self)
 
 
 ## Ground point under [param point], for safe teleports.
 func ground_below(point: Vector3) -> Vector3:
 	return ledge_probe.ground_below(point, _exclude_self)
+
+
+func _is_steep(normal: Vector3) -> bool:
+	return normal.y > MIN_SLOPE_NORMAL_Y and normal.y < cos(floor_max_angle)
+
+
+## The capsule's round bottom reports slanted normals on box edges and steps too, so look at the
+## surface just behind the contact to tell a real slope from an edge.
+func _surface_normal(contact: Vector3, contact_normal: Vector3) -> Vector3:
+	var inward: Vector3 = -Vector3(contact_normal.x, 0.0, contact_normal.z).normalized() * 0.05
+	var from: Vector3 = contact + inward + Vector3.UP * 0.3
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(
+					from, from + Vector3.DOWN * 0.6, Layers.MASK_GROUND, _exclude_self))
+	return hit[&"normal"] if not hit.is_empty() else Vector3.ZERO
 
 
 func _separation_push() -> Vector3:

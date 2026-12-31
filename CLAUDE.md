@@ -60,7 +60,8 @@ godot --headless --path . --quit-after 300
 ```
 
 Tests live in `tests/unit/` (pure logic) and `tests/integration/` (boots `main.tscn` and drives it
-with simulated input via `Input.action_press` / `Input.parse_input_event`).
+with simulated input via `Input.action_press` / `Input.parse_input_event`; shared setup and helpers
+are in `phase1_test_base.gd`).
 
 In the editor: **F5** runs `main/main.tscn`; **F6** runs the open scene (each test room is
 self-contained and spawns its own party + viewport manager).
@@ -198,10 +199,11 @@ detected pad (Xbox / PlayStation / Switch Pro).
 |--------|---------|------------------|-----------|
 | `move_*` (4) | Left stick | W A S D | Analog walk → run; deadzone 0.2 |
 | `camera_*` (4) | Right stick | Mouse motion / arrow keys | Orbit; invert-Y per player |
-| `context_action` | South (A / ✕) | Space | Talk/Open/Push/Climb; else roll; locked-on + dir → side-hop / backflip |
+| `jump` | South (A / ✕) | Space | Jump (≈ 0.8 m high, ≈ 3 m far at a run). Never automatic |
+| `context_action` | East (B / ○) | Ctrl | Talk/Open/Push/Climb; else roll; locked-on + dir → side-hop / backflip |
 | `attack` | West (X / □) | LMB | Tap = 3-hit combo; hold ≥0.6 s = charge spin |
 | `cast_spell` | North (Y / △) | E | Cast selected spell |
-| `use_item` | East (B / ○) | F | Use selected quick item (e.g. Veil Lantern) |
+| `use_item` | L3 | F | Use selected quick item (e.g. Veil Lantern) |
 | `lock_on` | LT / L2 | Q or MMB | Lock-on (hold or toggle — setting) |
 | `shield` | RT / R2 | RMB | Hold to block; early raise = parry |
 | `companion_command` | LB / L1 | G | Solo: tap = Synergy!, hold = command wheel. Co-op: ping |
