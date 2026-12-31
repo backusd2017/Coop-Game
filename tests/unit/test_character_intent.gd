@@ -22,6 +22,16 @@ func test_holding_does_not_repress() -> void:
 	assert_false(intent.consume(&"attack"))
 
 
+func test_sync_held_is_not_a_press() -> void:
+	intent.sync_held(&"context_action", true)
+	assert_true(intent.is_held(&"context_action"))
+	intent.set_held(&"context_action", true)
+	assert_false(intent.consume(&"context_action"), "already down, so no press")
+	intent.set_held(&"context_action", false)
+	intent.set_held(&"context_action", true)
+	assert_true(intent.consume(&"context_action"), "a fresh press counts again")
+
+
 func test_buffer_expires() -> void:
 	intent.set_held(&"context_action", true)
 	intent.advance(0.2)

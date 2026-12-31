@@ -215,7 +215,9 @@ detected pad (Xbox / PlayStation / Switch Pro).
 | `inventory` | Back / View | I | Inventory & equipment screen |
 | `debug_*` | — | F1–F10 | Debug builds only (§3) |
 
-Menus use Godot's built-in `ui_*` actions (any device).
+Menus use Godot's built-in `ui_*` actions (any device). Godot gives `ui_accept` / `ui_cancel` no
+gamepad button by default, so `project.godot` overrides them: South (A / ✕) = accept, East (B / ○)
+= back.
 
 ---
 

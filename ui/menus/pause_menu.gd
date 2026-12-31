@@ -25,6 +25,10 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Esc is both "back" and "pause". Leave it to _process: closing here would unpause Main in time
+	# to see the same press as "pause" and reopen the menu.
+	if event.is_action_pressed(&"pause"):
+		return
 	if visible and event.is_action_pressed(&"ui_cancel") and Engine.get_process_frames() != _opened_frame:
 		get_viewport().set_input_as_handled()
 		close()

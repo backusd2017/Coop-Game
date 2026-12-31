@@ -18,6 +18,13 @@ func _ready() -> void:
 	process_physics_priority = -50
 
 
+func _notification(what: int) -> void:
+	# The button that closed a menu is usually still down: B must not also roll, Space not jump.
+	if what == NOTIFICATION_UNPAUSED and character != null and InputManager.is_slot_active(slot):
+		for action: StringName in PlayerActionMap.CHARACTER_BUTTONS:
+			character.intent.sync_held(action, InputManager.is_pressed(slot, action))
+
+
 func setup(new_slot: int, new_camera: PlayerCamera) -> void:
 	slot = new_slot
 	camera = new_camera

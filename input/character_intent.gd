@@ -36,6 +36,14 @@ func set_held(action: StringName, held: bool) -> void:
 	_held[action] = held
 
 
+## Mirrors a held button without recording a press, for buttons that were already down (e.g. the
+## one that just closed a menu).
+func sync_held(action: StringName, held: bool) -> void:
+	if held and not is_held(action):
+		_held_since[action] = _time
+	_held[action] = held
+
+
 ## Records a one-shot press without holding (AI convenience).
 func press(action: StringName) -> void:
 	_pressed_at[action] = _time
