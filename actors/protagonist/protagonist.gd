@@ -25,6 +25,8 @@ var intent: CharacterIntent = CharacterIntent.new()
 var controller_slot: int = -1
 ## True during dodge i-frames.
 var invulnerable: bool = false
+## Extra velocity for this tick only (a partner's Tether Beam).
+var external_velocity: Vector3 = Vector3.ZERO
 
 var _exclude_self: Array[RID] = []
 
@@ -40,6 +42,13 @@ var _exclude_self: Array[RID] = []
 @onready var lock_on: LockOnComponent = %LockOn
 @onready var sensor: InteractionSensor = %InteractionSensor
 @onready var revive_zone: ReviveZone = %ReviveZone
+@onready var magic: HeroMagic = %Magic
+@onready var lumen: LumenComponent = %Lumen
+@onready var dread: DreadComponent = %Dread
+@onready var spells: SpellCaster = %Spells
+@onready var veil_vision: VeilVision = %VeilVision
+@onready var veil_lantern: VeilLantern = %VeilLantern
+@onready var cast_origin: Marker3D = $Markers/CastOrigin
 
 
 func _ready() -> void:
@@ -52,6 +61,9 @@ func _ready() -> void:
 	lock_on.setup(self)
 	revive_zone.setup(self)
 	(%Reticle as LockOnReticle).setup(self)
+	magic.setup(self)
+	veil_lantern.setup(self)
+	(%AimMarker as SpellAimMarker).setup(self)
 	state_machine.state_changed.connect(_on_state_changed)
 	state_machine.setup(self)
 	companion_brain.setup(self)
@@ -61,6 +73,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if combat.tick(delta):
 		return
+	magic.tick(delta)
 	lock_on.update(delta)
 	sensor.update(self)
 	state_machine.physics_update(delta)
@@ -173,7 +186,8 @@ func face_instantly(direction: Vector3) -> void:
 
 ## move_and_slide plus the soft separation push between heroes.
 func move_body() -> void:
-	var push: Vector3 = _separation_push()
+	var push: Vector3 = _separation_push() + external_velocity
+	external_velocity = Vector3.ZERO
 	velocity += push
 	move_and_slide()
 	velocity -= push

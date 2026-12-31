@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://core/visual/greybox/interactable_orange.tres" id="1"]
+
+[sub_resource type="BoxShape3D" id="Shape"]
+size = Vector3(0.8, 0.8, 0.8)
+
+[sub_resource type="BoxMesh" id="Mesh"]
+size = Vector3(0.8, 0.8, 0.8)
+
+[node name="Crate" type="RigidBody3D" groups=["tetherable"]]
+collision_layer = 2
+collision_mask = 15
+mass = 8.0
+can_sleep = false
+angular_damp = 4.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh")
+surface_material_override/0 = ExtResource("1")

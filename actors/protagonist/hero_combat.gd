@@ -58,6 +58,17 @@ func revive() -> void:
 	_hero.revived.emit()
 
 
+## Damage nobody dealt (Unmoored): no knockback, no blocking.
+func suffer(amount: int) -> void:
+	var info: DamageInfo = DamageInfo.new()
+	info.amount = amount
+	_hero.health.apply_damage(info)
+	_hero.visual.flash(COLOR_HURT, 0.3)
+	_rumble(0.3, 0.3, 0.15)
+	if _hero.health.is_dead():
+		_go_down()
+
+
 ## Full health and back on their feet (room reset).
 func restore() -> void:
 	_hero.health.heal(_hero.health.max_health)
@@ -88,15 +99,20 @@ func _resolve_hit(info: DamageInfo) -> DamageInfo.Result:
 
 func _take_damage(info: DamageInfo) -> void:
 	_hero.health.apply_damage(info)
+	_hero.dread.add(info.dread_inflicted)
 	_hero.visual.flash(COLOR_HURT, 0.3)
 	_freeze(CombatRules.HIT_STOP_S)
 	_rumble(0.5, 0.8, 0.2)
 	if _hero.health.is_dead():
-		_hero.state_machine.transition_to(&"Downed")
-		_hero.downed.emit()
+		_go_down()
 	else:
 		_mercy = MERCY_S
 		_hero.state_machine.transition_to(&"Hurt", {&"knockback": info.knockback})
+
+
+func _go_down() -> void:
+	_hero.state_machine.transition_to(&"Downed")
+	_hero.downed.emit()
 
 
 func _on_hit_landed(_hurtbox: Hurtbox, info: DamageInfo) -> void:

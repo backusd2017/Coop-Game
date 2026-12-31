@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://magic/spells/light_anchor.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"light_anchor"
+display_name = "Light Anchor"
+school = 0
+tags = Array[StringName]([&"anchor"])
+color = Color(1, 0.93, 0.6, 1)
+entity_scene = ExtResource("2")
+cast_hook = &"cast_point"
+lumen_cost = 20.0
+cooldown_s = 1.5

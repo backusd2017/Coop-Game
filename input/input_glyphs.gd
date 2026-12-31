@@ -7,11 +7,13 @@ enum PadStyle { XBOX, PLAYSTATION, NINTENDO }
 const KEYBOARD: Dictionary[StringName, String] = {
 	&"jump": "Space", &"context_action": "Ctrl", &"attack": "LMB", &"shield": "RMB",
 	&"lock_on": "Q", &"swap_character": "Tab", &"companion_command": "G",
+	&"cast_spell": "E", &"use_item": "F",
 }
 ## Order: Xbox, PlayStation, Nintendo.
 const PAD: Dictionary[StringName, Array] = {
 	&"jump": ["A", "✕", "B"], &"context_action": ["B", "○", "A"], &"attack": ["X", "□", "Y"],
 	&"shield": ["RT", "R2", "ZR"], &"lock_on": ["LT", "L2", "ZL"],
+	&"cast_spell": ["Y", "△", "X"], &"use_item": ["L3", "L3", "LS"],
 	&"swap_character": ["RB", "R1", "R"], &"companion_command": ["LB", "L1", "L"],
 }
 

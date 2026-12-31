@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://magic/spells/spectral_flame.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"spectral_flame"
+display_name = "Spectral Flame"
+school = 1
+tags = Array[StringName]([&"flame"])
+color = Color(0.8, 0.55, 1, 1)
+entity_scene = ExtResource("2")
+cast_hook = &"cast_point"
+dread_gain = 6.0
+cooldown_s = 0.6
+cast_time_s = 0.15
+ground_targeted = false
+can_prime = false

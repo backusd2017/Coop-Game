@@ -3,6 +3,10 @@
 [ext_resource type="Script" path="res://actors/protagonist/character_data.gd" id="1_data"]
 [ext_resource type="Material" path="res://core/visual/greybox/wren_gold.tres" id="2_mat"]
 [ext_resource type="Resource" path="res://data/characters/wren_combo.tres" id="3_combo"]
+[ext_resource type="Script" path="res://magic/spell_data.gd" id="4_spell"]
+[ext_resource type="Resource" path="res://data/spells/light_anchor.tres" id="10_light_anchor"]
+[ext_resource type="Resource" path="res://data/spells/kinetic_ward.tres" id="11_kinetic_ward"]
+[ext_resource type="Resource" path="res://data/spells/tether_beam.tres" id="12_tether_beam"]
 
 [resource]
 script = ExtResource("1_data")
@@ -10,3 +14,6 @@ id = &"wren"
 display_name = "Wren"
 greybox_material = ExtResource("2_mat")
 combo = ExtResource("3_combo")
+spells = Array[ExtResource("4_spell")]([ExtResource("10_light_anchor"), ExtResource("11_kinetic_ward"), ExtResource("12_tether_beam")])
+max_lumen = 100.0
+has_veil_lantern = true

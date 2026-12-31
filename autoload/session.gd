@@ -99,9 +99,11 @@ func request_swap(slot: int) -> bool:
 		return false
 	_rescue_left = 0.0
 	controllers[0].control(other, true)
-	# The hero we left keeps helping: it follows, or stays put if it was left on a HoldPoint.
+	# The hero we left keeps helping: it follows, or stays put if it was left on a HoldPoint
+	# or is holding up the Veil Lantern.
 	current.companion_brain.set_leader(other)
-	if HoldPoint.find_at(get_tree(), current.global_position) != null:
+	if (current.veil_lantern.is_raised
+			or HoldPoint.find_at(get_tree(), current.global_position) != null):
 		current.companion_brain.hold()
 	else:
 		current.companion_brain.follow()
@@ -112,22 +114,26 @@ func request_swap(slot: int) -> bool:
 	return true
 
 
-## Companion Command tap: toggles Follow / Hold. (Phase 3: tap = Synergy!)
+## Companion Command tap: "Synergy!" — the partner combines spells with the player.
 func companion_command(slot: int) -> void:
 	if mode != Mode.SOLO or slot != 0:
 		return
 	var companion: Protagonist = get_companion()
 	if companion == null:
 		return
-	companion.companion_brain.toggle_hold()
 	Events.toast_requested.emit(
-			"%s: %s" % [companion.display_name(), companion.companion_brain.mode_label()], 0)
+			"%s: %s" % [companion.display_name(), companion.companion_brain.start_synergy()], 0)
 
 
-## An order from the command wheel: &"follow", &"assist" or &"hold" (at the player's position).
+## An order from the command wheel: &"follow", &"assist", &"hold" (at the player's position) or
+## &"prime" (cast the matching spell first).
 func companion_order(order: StringName) -> void:
 	var companion: Protagonist = get_companion()
 	if companion == null:
+		return
+	if order == &"prime":
+		Events.toast_requested.emit("%s: %s" % [
+				companion.display_name(), companion.companion_brain.start_synergy(true)], 0)
 		return
 	match order:
 		&"follow":
@@ -166,6 +172,7 @@ func ping(slot: int) -> void:
 func restore_party() -> void:
 	for hero: Protagonist in party:
 		hero.combat.restore()
+		hero.magic.restore()
 	transition_locked = false
 
 

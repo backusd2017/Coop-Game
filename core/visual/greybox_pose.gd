@@ -59,6 +59,12 @@ func apply_hook(hook: StringName, t: float, time: float) -> bool:
 		&"parry":
 			guard = 1.0
 			yaw = -0.9 * sin(t * PI)
+		&"cast_point", &"cast_release":
+			hand_r = Vector3(lerpf(1.6, 0.0, smoothstep(0.3, 0.6, t)), 0.0, 0.0)
+			pitch = lerpf(0.15, -0.12, smoothstep(0.3, 0.6, t))
+		&"cast_channel":
+			hand_r = Vector3(0.05 * sin(time * 12.0), 0.0, 0.0)
+			pitch = -0.08
 		&"hurt", &"knockback", &"stagger":
 			pitch = 0.35 * (1.0 - t)
 			roll = 0.2 * sin(time * 28.0) * (1.0 - t)

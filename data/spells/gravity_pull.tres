@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://magic/spells/gravity_pull.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"gravity_pull"
+display_name = "Gravity Pull"
+school = 1
+tags = Array[StringName]([&"gravity"])
+color = Color(0.35, 0.2, 0.7, 1)
+entity_scene = ExtResource("2")
+cast_hook = &"cast_release"
+dread_gain = 10.0
+cooldown_s = 4.0
+cast_time_s = 0.25
+can_prime = false

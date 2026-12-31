@@ -46,7 +46,6 @@ func test_command_wheel_orders_hold_here() -> void:
 	var commands: CompanionCommandInput = Session.controllers[0].commands
 	assert_true(commands.is_open)
 	assert_almost_eq(Engine.time_scale, 0.3, 0.001, "slow motion")
-	_hold(&"camera_left")
 	_hold(&"camera_down")
 	await wait_physics_frames(4)
 	assert_eq(CompanionCommandInput.COMMANDS[commands.selection], &"hold")

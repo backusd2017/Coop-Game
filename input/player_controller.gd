@@ -67,6 +67,12 @@ func _physics_process(delta: float) -> void:
 
 	for action: StringName in PlayerActionMap.CHARACTER_BUTTONS:
 		intent.set_held(action, InputManager.is_pressed(slot, action))
+	for action: StringName in PlayerActionMap.WHEEL_BUTTONS:
+		# Already let go within this frame, so set_held() above never saw it.
+		if InputManager.is_just_pressed(slot, action) and not InputManager.is_pressed(slot, action):
+			intent.press(action)
+	var locked: LockOnTarget = character.lock_on.target
+	intent.aim_point = locked.global_position if locked != null else camera.get_aim_point()
 
 	if InputManager.is_just_pressed(slot, &"swap_character"):
 		Session.request_swap(slot)

@@ -3,7 +3,8 @@ extends Node
 ## AI driver for a hero no human controls. Writes the same [CharacterIntent] a player would,
 ## so the AI can only do what a player can do (ARCHITECTURE §10).
 ##
-## [CompanionPlanner] decides what to do, [CompanionFighter] how to fight; this carries it out.
+## [CompanionPlanner] decides what to do, [CompanionFighter] how to fight and [CompanionMage] how to
+## combine spells; this carries it out.
 
 ## Standing orders from the player.
 enum Mode { FOLLOW, HOLD, ASSIST }
@@ -34,6 +35,7 @@ var active: bool = false
 
 var _body: Protagonist
 var _fighter: CompanionFighter
+var _mage: CompanionMage
 var _enemy: EnemyBase
 var _hold_point: Vector3 = Vector3.ZERO
 var _think_timer: float = 0.0
@@ -49,6 +51,7 @@ func _ready() -> void:
 func setup(body: Protagonist) -> void:
 	_body = body
 	_fighter = CompanionFighter.new(body)
+	_mage = CompanionMage.new(body)
 
 
 func set_active(value: bool) -> void:
@@ -58,6 +61,7 @@ func set_active(value: bool) -> void:
 	_enemy = null
 	activity = CompanionPlanner.Activity.IDLE
 	if _body != null:
+		_mage.cancel()
 		_body.intent.clear()
 
 
@@ -86,13 +90,17 @@ func assist() -> void:
 	mode = Mode.ASSIST
 
 
-## Toggles Follow ↔ Hold and returns the new mode.
-func toggle_hold() -> Mode:
-	if mode == Mode.HOLD:
-		follow()
-	else:
-		hold()
-	return mode
+## "Synergy!": cast the spell that combines with the leader's. Returns what to tell the player.
+func start_synergy(prime_only: bool = false) -> String:
+	if leader == null or _body.is_downed():
+		return "Can't cast right now"
+	return _mage.order(leader, prime_only)
+
+
+## Name of the spell a Prime order would cast, or "".
+func prime_spell_name() -> String:
+	var spell: SpellData = _mage.partner_spell(leader.spells.current()) if leader != null else null
+	return spell.display_name if spell != null else ""
 
 
 ## What the partner is doing, for the HUD.
@@ -104,6 +112,10 @@ func mode_label() -> String:
 			return "Coming to help"
 		CompanionPlanner.Activity.ASSIST_COMBAT:
 			return "Fighting"
+		CompanionPlanner.Activity.PRIME_SYNERGY, CompanionPlanner.Activity.DETONATE_SYNERGY:
+			return "Casting"
+	if _mage != null and _mage.job == CompanionMage.Job.WAIT:
+		return "Ready to combine spells"
 	match mode:
 		Mode.HOLD:
 			return "Holding position"
@@ -120,11 +132,16 @@ func _physics_process(delta: float) -> void:
 	intent.move_world = Vector3.ZERO
 	intent.desired_target = null
 	intent.set_held(&"shield", false)
+	if leader == null or _body.is_downed() or leader.is_downed():
+		_mage.cancel()
 	if leader == null or _body.is_downed():
 		intent.set_held(&"context_action", false)
 		return
 
+	_mage.tick(delta)
 	_think_timer -= delta
+	if _mage.activity() != CompanionPlanner.Activity.IDLE or _is_casting():
+		_think_timer = 0.0  # start and stop on time
 	var enemy_gone: bool = not is_instance_valid(_enemy) or _enemy.is_dead()
 	if enemy_gone:
 		_enemy = null
@@ -142,9 +159,17 @@ func _physics_process(delta: float) -> void:
 		CompanionPlanner.Activity.ASSIST_COMBAT:
 			if _fighter.fight(_enemy, delta):
 				_walk_to(_enemy.global_position, 0.0, delta)
+		CompanionPlanner.Activity.PRIME_SYNERGY, CompanionPlanner.Activity.DETONATE_SYNERGY:
+			if _mage.goal.is_finite() and mode != Mode.HOLD:
+				_walk_to(_mage.goal, 0.3, delta)
 		_:
 			_walk_to(leader.global_position + leader.global_basis * FOLLOW_OFFSET, ARRIVE_RADIUS_M, delta)
 	intent.set_held(&"context_action", reviving)
+
+
+func _is_casting() -> bool:
+	return activity in [
+			CompanionPlanner.Activity.PRIME_SYNERGY, CompanionPlanner.Activity.DETONATE_SYNERGY]
 
 
 func _think() -> void:
@@ -155,7 +180,7 @@ func _think() -> void:
 	var wanted: CompanionPlanner.Activity = CompanionPlanner.choose(
 			mode == Mode.HOLD, leader.is_downed(),
 			_body.global_position.distance_to(leader.global_position),
-			_stuck_time > STUCK_REGROUP_S, _enemy != null)
+			_stuck_time > STUCK_REGROUP_S, _enemy != null, _mage.activity())
 	if wanted != activity:
 		activity = wanted
 		_stuck_time = 0.0

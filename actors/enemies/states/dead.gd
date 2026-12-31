@@ -6,6 +6,8 @@ const VANISH_S: float = 1.2
 
 func enter(_msg: Dictionary) -> void:
 	actor.target = null
+	actor.is_flung = false
+	actor.status.clear()
 	actor.set_alive(false)
 	actor.velocity = Vector3.ZERO
 	actor.visual.play_hook(&"death")

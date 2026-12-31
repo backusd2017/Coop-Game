@@ -30,6 +30,14 @@ extends Resource
 ## Walking speed (m/s) while charging a spin.
 @export var charge_speed: float = 1.8
 
+@export_group("Magic")
+@export var spells: Array[SpellData] = []
+## 0 = this hero doesn't use Lumen.
+@export var max_lumen: float = 0.0
+@export var lumen_regen_per_s: float = 8.0
+## Until Phase 4's inventory, whether this hero carries the Veil Lantern.
+@export var has_veil_lantern: bool = false
+
 @export_group("Roll")
 @export var roll_speed: float = 7.5
 @export var roll_duration_s: float = 0.45

@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://dread/hallucination.gd" id="1"]
+[ext_resource type="Material" path="res://core/visual/greybox/dread_magenta.tres" id="2"]
+[ext_resource type="Material" path="res://core/visual/greybox/facing_marker.tres" id="3"]
+
+[sub_resource type="SphereMesh" id="Body"]
+radius = 0.4
+height = 1.1
+
+[sub_resource type="SphereMesh" id="Eye"]
+radius = 0.13
+height = 0.26
+
+[node name="Hallucination" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+mesh = SubResource("Body")
+surface_material_override/0 = ExtResource("2")
+
+[node name="Eye" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.15, -0.36)
+mesh = SubResource("Eye")
+surface_material_override/0 = ExtResource("3")

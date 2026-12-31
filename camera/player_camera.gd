@@ -20,6 +20,7 @@ const RECENTER_DELAY_S: float = 2.0
 const RECENTER_RATE_RAD_S: float = 1.4
 const SPRING_MARGIN_M: float = 0.2
 const LOCK_SHARPNESS: float = 9.0
+const AIM_RANGE_M: float = 30.0
 const LOCK_PITCH_DEG: float = -20.0
 ## How far the framing shifts from the hero toward the target, as a fraction and a cap.
 const LOCK_FRAMING: float = 0.35
@@ -71,6 +72,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if target == null:
 		return
+	_refresh_cull_mask()
 	var lock_on: LockOnComponent = _engaged_lock()
 	if lock_on != null:
 		_track_lock(lock_on, delta)
@@ -87,9 +89,7 @@ func set_target(new_target: Node3D, blend: bool) -> void:
 	target = new_target
 	if target == null:
 		return
-	var hero: Protagonist = target as Protagonist
-	if hero != null:
-		camera.cull_mask = Layers.camera_cull_mask(hero.character_id(), false, 0, false)
+	_refresh_cull_mask()
 	if blend and had_target:
 		_blend_from = global_position
 		_blend_t = 0.0
@@ -116,12 +116,30 @@ func get_planar_basis() -> Basis:
 	return Basis(Vector3.UP, _yaw)
 
 
+## Point in the middle of the view, past the hero, for aiming spells. Call during physics.
+func get_aim_point() -> Vector3:
+	var forward: Vector3 = -camera.global_basis.z
+	var from: Vector3 = camera.global_position + forward * _arm.get_hit_length()
+	var to: Vector3 = from + forward * AIM_RANGE_M
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(
+			PhysicsRayQueryParameters3D.create(from, to, Layers.MASK_GROUND | Layers.PHYS_ENEMY))
+	return hit[&"position"] if not hit.is_empty() else to
+
+
 func apply_layout(layout: SplitLayout.Layout) -> void:
 	var profile: Array = LAYOUT_PROFILES[layout]
 	camera.keep_aspect = profile[0]
 	camera.fov = profile[1]
 	_distance_mult = profile[2]
 	_arm.spring_length = base_distance_m * _distance_mult
+
+
+## What this pane can see depends on its hero's Veil sight and Dread (ARCHITECTURE §15.3).
+func _refresh_cull_mask() -> void:
+	var hero: Protagonist = target as Protagonist
+	if hero != null:
+		camera.cull_mask = Layers.camera_cull_mask(
+				hero.character_id(), hero.veil_vision.has_sight, hero.dread.tier, false)
 
 
 func _engaged_lock() -> LockOnComponent:

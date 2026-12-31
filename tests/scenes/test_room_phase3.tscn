@@ -1,0 +1,452 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/zone.gd" id="zone"]
+[ext_resource type="Script" path="res://world/spawn_point.gd" id="spawn"]
+[ext_resource type="Script" path="res://core/visual/render_layer_tag.gd" id="tag"]
+[ext_resource type="Script" path="res://dread/corruption_volume.gd" id="corruption"]
+[ext_resource type="Script" path="res://dread/hallucination_director.gd" id="director"]
+[ext_resource type="PackedScene" path="res://dread/hallucination.tscn" id="hallucination"]
+[ext_resource type="Material" path="res://core/visual/greybox/grid_moss.tres" id="moss"]
+[ext_resource type="Material" path="res://core/visual/greybox/grid_stone.tres" id="stone"]
+[ext_resource type="Material" path="res://core/visual/greybox/grid_wall.tres" id="wall"]
+[ext_resource type="Material" path="res://core/visual/greybox/dread_magenta.tres" id="magenta"]
+[ext_resource type="Material" path="res://core/visual/greybox/facing_marker.tres" id="dark"]
+[ext_resource type="PackedScene" path="res://actors/enemies/training_dummy/training_dummy.tscn" id="dummy"]
+[ext_resource type="PackedScene" path="res://actors/enemies/training_dummy/sparring_dummy.tscn" id="sparring"]
+[ext_resource type="PackedScene" path="res://world/props/treasure_chest.tscn" id="chest"]
+[ext_resource type="PackedScene" path="res://world/props/pressure_plate.tscn" id="plate"]
+[ext_resource type="PackedScene" path="res://world/props/crate.tscn" id="crate"]
+[ext_resource type="PackedScene" path="res://veil/veil_platform.tscn" id="platform"]
+[ext_resource type="PackedScene" path="res://veil/void_barrier.tscn" id="barrier"]
+[ext_resource type="PackedScene" path="res://dread/sanctuary_lantern.tscn" id="lantern"]
+
+[sub_resource type="BoxShape3D" id="Shape_GroundSouth"]
+size = Vector3(44, 1, 24)
+
+[sub_resource type="BoxMesh" id="Mesh_GroundSouth"]
+size = Vector3(44, 1, 24)
+
+[sub_resource type="BoxShape3D" id="Shape_GroundNorth"]
+size = Vector3(44, 1, 13)
+
+[sub_resource type="BoxMesh" id="Mesh_GroundNorth"]
+size = Vector3(44, 1, 13)
+
+[sub_resource type="BoxShape3D" id="Shape_WallNorth"]
+size = Vector3(44, 3, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_WallNorth"]
+size = Vector3(44, 3, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_WallSouth"]
+size = Vector3(44, 3, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_WallSouth"]
+size = Vector3(44, 3, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_WallWest"]
+size = Vector3(1, 3, 44)
+
+[sub_resource type="BoxMesh" id="Mesh_WallWest"]
+size = Vector3(1, 3, 44)
+
+[sub_resource type="BoxShape3D" id="Shape_WallEast"]
+size = Vector3(1, 3, 44)
+
+[sub_resource type="BoxMesh" id="Mesh_WallEast"]
+size = Vector3(1, 3, 44)
+
+[sub_resource type="BoxShape3D" id="Shape_VaultWallA"]
+size = Vector3(6, 3, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_VaultWallA"]
+size = Vector3(6, 3, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_VaultWallB"]
+size = Vector3(6, 3, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_VaultWallB"]
+size = Vector3(6, 3, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_NookWallA"]
+size = Vector3(6, 3, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_NookWallA"]
+size = Vector3(6, 3, 1)
+
+[sub_resource type="BoxShape3D" id="Shape_NookWallB"]
+size = Vector3(6, 3, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_NookWallB"]
+size = Vector3(6, 3, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_Illusion"]
+size = Vector3(1, 3, 4)
+
+[sub_resource type="BoxShape3D" id="Shape_Pool"]
+size = Vector3(7, 2, 6)
+
+[sub_resource type="BoxMesh" id="Mesh_Pool"]
+size = Vector3(7, 0.04, 6)
+
+[sub_resource type="StandardMaterial3D" id="Material_pool"]
+transparency = 1
+albedo_color = Color(0.25, 0.03, 0.2, 0.85)
+emission_enabled = true
+emission = Color(0.45, 0.06, 0.34, 1)
+emission_energy_multiplier = 0.4
+
+[sub_resource type="SphereMesh" id="Mesh_Eye"]
+radius = 1.4
+height = 2.8
+
+[sub_resource type="SphereMesh" id="Mesh_Pupil"]
+radius = 0.55
+height = 1.1
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_arena"]
+geometry_parsed_geometry_type = 1
+geometry_collision_mask = 1
+agent_height = 1.75
+agent_radius = 0.5
+agent_max_climb = 0.25
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
+sky_top_color = Color(0.36, 0.52, 0.78, 1)
+sky_horizon_color = Color(0.96, 0.79, 0.56, 1)
+ground_bottom_color = Color(0.24, 0.21, 0.19, 1)
+ground_horizon_color = Color(0.9, 0.76, 0.56, 1)
+
+[sub_resource type="Sky" id="Sky_main"]
+sky_material = SubResource("ProceduralSkyMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_golden"]
+background_mode = 2
+sky = SubResource("Sky_main")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+tonemap_mode = 3
+ssao_enabled = true
+glow_enabled = true
+fog_enabled = true
+fog_light_color = Color(0.95, 0.82, 0.62, 1)
+fog_density = 0.003
+
+[node name="TestRoomPhase3" type="Node3D" node_paths=PackedStringArray("navigation")]
+script = ExtResource("zone")
+zone_id = &"test_room_phase3"
+kill_y = -8.0
+navigation = NodePath("Navigation")
+
+[node name="Environment" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Environment"]
+environment = SubResource("Environment_golden")
+
+[node name="Sun" type="DirectionalLight3D" parent="Environment"]
+rotation = Vector3(-0.4887, -2.356, 0)
+light_color = Color(1, 0.87, 0.7, 1)
+light_energy = 1.2
+shadow_enabled = true
+
+[node name="Navigation" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("NavigationMesh_arena")
+
+[node name="Storybook" type="Node3D" parent="Navigation"]
+
+[node name="GroundSouth" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(0, -0.5, 10)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/GroundSouth"]
+shape = SubResource("Shape_GroundSouth")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/GroundSouth"]
+mesh = SubResource("Mesh_GroundSouth")
+surface_material_override/0 = ExtResource("moss")
+
+[node name="GroundNorth" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(0, -0.5, -15.5)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/GroundNorth"]
+shape = SubResource("Shape_GroundNorth")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/GroundNorth"]
+mesh = SubResource("Mesh_GroundNorth")
+surface_material_override/0 = ExtResource("stone")
+
+[node name="WallNorth" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(0, 1.5, -22)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/WallNorth"]
+shape = SubResource("Shape_WallNorth")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/WallNorth"]
+mesh = SubResource("Mesh_WallNorth")
+surface_material_override/0 = ExtResource("wall")
+
+[node name="WallSouth" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(0, 1.5, 22)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/WallSouth"]
+shape = SubResource("Shape_WallSouth")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/WallSouth"]
+mesh = SubResource("Mesh_WallSouth")
+surface_material_override/0 = ExtResource("wall")
+
+[node name="WallWest" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(-22, 1.5, 0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/WallWest"]
+shape = SubResource("Shape_WallWest")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/WallWest"]
+mesh = SubResource("Mesh_WallWest")
+surface_material_override/0 = ExtResource("wall")
+
+[node name="WallEast" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(22, 1.5, 0)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/WallEast"]
+shape = SubResource("Shape_WallEast")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/WallEast"]
+mesh = SubResource("Mesh_WallEast")
+surface_material_override/0 = ExtResource("wall")
+
+[node name="VaultWallA" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(18.5, 1.5, 3.5)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/VaultWallA"]
+shape = SubResource("Shape_VaultWallA")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/VaultWallA"]
+mesh = SubResource("Mesh_VaultWallA")
+surface_material_override/0 = ExtResource("wall")
+
+[node name="VaultWallB" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(18.5, 1.5, 8.5)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/VaultWallB"]
+shape = SubResource("Shape_VaultWallB")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/VaultWallB"]
+mesh = SubResource("Mesh_VaultWallB")
+surface_material_override/0 = ExtResource("wall")
+
+[node name="NookWallA" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(-18.5, 1.5, 1.5)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/NookWallA"]
+shape = SubResource("Shape_NookWallA")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/NookWallA"]
+mesh = SubResource("Mesh_NookWallA")
+surface_material_override/0 = ExtResource("wall")
+
+[node name="NookWallB" type="StaticBody3D" parent="Navigation/Storybook"]
+position = Vector3(-18.5, 1.5, 6.5)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Navigation/Storybook/NookWallB"]
+shape = SubResource("Shape_NookWallB")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Storybook/NookWallB"]
+mesh = SubResource("Mesh_NookWallB")
+surface_material_override/0 = ExtResource("wall")
+
+[node name="VaultChest" parent="Navigation/Storybook" instance=ExtResource("chest")]
+position = Vector3(20, 0, 6)
+rotation = Vector3(0, 1.5708, 0)
+message = "The vault's honeycake! Hearts restored"
+
+[node name="NookChest" parent="Navigation/Storybook" instance=ExtResource("chest")]
+position = Vector3(-20, 0, 4)
+rotation = Vector3(0, -1.5708, 0)
+message = "You saw through the wall! Hearts restored"
+
+[node name="Sanctuary" parent="Navigation/Storybook" instance=ExtResource("lantern")]
+position = Vector3(-4, 0, 13)
+lantern_id = &"test_room_phase3_lantern"
+
+[node name="Illusions" type="Node3D" parent="."]
+script = ExtResource("tag")
+render_layers = 4
+
+[node name="PaintedWall" type="MeshInstance3D" parent="Illusions"]
+position = Vector3(-16, 1.5, 4)
+mesh = SubResource("Mesh_Illusion")
+surface_material_override/0 = ExtResource("wall")
+
+[node name="Unseen" type="Node3D" parent="."]
+
+[node name="Platform1" parent="Unseen" instance=ExtResource("platform")]
+position = Vector3(-7, 0, -3.17)
+
+[node name="VeilObject" parent="Unseen/Platform1" index="1" node_paths=PackedStringArray("plates")]
+plates = [NodePath("../../../Props/PlateNear"), NodePath("../../../Props/PlateFar")]
+
+[node name="Platform2" parent="Unseen" instance=ExtResource("platform")]
+position = Vector3(-7, 0, -5.5)
+
+[node name="VeilObject" parent="Unseen/Platform2" index="1" node_paths=PackedStringArray("plates")]
+plates = [NodePath("../../../Props/PlateNear"), NodePath("../../../Props/PlateFar")]
+
+[node name="Platform3" parent="Unseen" instance=ExtResource("platform")]
+position = Vector3(-7, 0, -7.83)
+
+[node name="VeilObject" parent="Unseen/Platform3" index="1" node_paths=PackedStringArray("plates")]
+plates = [NodePath("../../../Props/PlateNear"), NodePath("../../../Props/PlateFar")]
+
+[node name="DreadReveal" type="Node3D" parent="."]
+script = ExtResource("tag")
+render_layers = 32
+
+[node name="Eye" type="MeshInstance3D" parent="DreadReveal"]
+position = Vector3(0, 4.6, -21)
+mesh = SubResource("Mesh_Eye")
+surface_material_override/0 = ExtResource("magenta")
+
+[node name="Pupil" type="MeshInstance3D" parent="DreadReveal"]
+position = Vector3(0, 4.6, -20)
+mesh = SubResource("Mesh_Pupil")
+surface_material_override/0 = ExtResource("dark")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="PlateNear" parent="Props" instance=ExtResource("plate")]
+position = Vector3(-11, 0, 0.5)
+
+[node name="PlateFar" parent="Props" instance=ExtResource("plate")]
+position = Vector3(-11, 0, -11.5)
+
+[node name="Barrier" parent="Props" instance=ExtResource("barrier")]
+position = Vector3(16, 0, 6)
+size = Vector3(0.4, 3, 4)
+
+[node name="CrateA" parent="Props" instance=ExtResource("crate")]
+position = Vector3(2, 0.41, 3)
+
+[node name="CrateB" parent="Props" instance=ExtResource("crate")]
+position = Vector3(4, 0.41, 3)
+
+[node name="Actors" type="Node3D" parent="."]
+
+[node name="Dummy" parent="Actors" instance=ExtResource("dummy")]
+position = Vector3(8, 0, 9)
+rotation = Vector3(0, 3.14159, 0)
+
+[node name="Sparring" parent="Actors" instance=ExtResource("sparring")]
+position = Vector3(13, 0, 17)
+rotation = Vector3(0, -1.5708, 0)
+
+[node name="Volumes" type="Node3D" parent="."]
+
+[node name="Corruption" type="Area3D" parent="Volumes"]
+position = Vector3(-13, 0.9, 14)
+script = ExtResource("corruption")
+
+[node name="Shape" type="CollisionShape3D" parent="Volumes/Corruption"]
+shape = SubResource("Shape_Pool")
+
+[node name="Pool" type="MeshInstance3D" parent="Volumes/Corruption"]
+position = Vector3(0, -0.87, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_Pool")
+surface_material_override/0 = SubResource("Material_pool")
+
+[node name="HallucinationDirector" type="Node3D" parent="Volumes"]
+script = ExtResource("director")
+hallucination_scene = ExtResource("hallucination")
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="Start" type="Marker3D" parent="SpawnPoints"]
+position = Vector3(0, 0.05, 14)
+script = ExtResource("spawn")
+
+[node name="Signs" type="Node3D" parent="."]
+
+[node name="Bridge" type="Label3D" parent="Signs"]
+position = Vector3(8, 3, -0.5)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 52
+outline_size = 16
+text = "Light Anchor here + Rift Well across = bridge"
+
+[node name="Veil" type="Label3D" parent="Signs"]
+position = Vector3(-7, 3, -0.5)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 52
+outline_size = 16
+text = "Raise the Veil Lantern, or stand on the plate"
+
+[node name="Vault" type="Label3D" parent="Signs"]
+position = Vector3(14.5, 4, 6)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 52
+outline_size = 16
+text = "Kinetic Ward + Spectral Flame breaks the dark wall"
+
+[node name="Nook" type="Label3D" parent="Signs"]
+position = Vector3(-14.5, 4, 4)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 52
+outline_size = 16
+text = "Is this wall really here? Use the Veil Lantern"
+
+[node name="Pool" type="Label3D" parent="Signs"]
+position = Vector3(-13, 2.8, 14)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 52
+outline_size = 16
+text = "Corruption: raises Dread"
+
+[node name="Crates" type="Label3D" parent="Signs"]
+position = Vector3(3, 2.6, 3)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 52
+outline_size = 16
+text = "Tether Beam a crate + Gravity Pull = Comet Sling"
+
+[node name="Sanctuary" type="Label3D" parent="Signs"]
+position = Vector3(-4, 3.4, 13)
+pixel_size = 0.007
+billboard = 1
+modulate = Color(1, 0.96, 0.86, 1)
+outline_modulate = Color(0.12, 0.08, 0.14, 1)
+font_size = 52
+outline_size = 16
+text = "Lantern: clears Dread, sets your return point"
+
+
+[editable path="Unseen/Platform1"]
+[editable path="Unseen/Platform2"]
+[editable path="Unseen/Platform3"]

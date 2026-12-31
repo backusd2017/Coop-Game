@@ -1,16 +1,16 @@
 class_name CompanionCommandInput
 extends Node
-## The companion command button for one slot (ARCHITECTURE §10). Solo: tap = follow/hold, hold =
-## command wheel in slow motion. Co-op: ping.
+## The companion command button for one slot (ARCHITECTURE §10). Solo: tap = "Synergy!",
+## hold = command wheel in slow motion. Co-op: ping.
 
 const HOLD_S: float = 0.25
 const WHEEL_TIME_SCALE: float = 0.3
 ## Mouse travel (pixels) that counts as pushing the stick all the way.
 const MOUSE_RANGE_PX: float = 90.0
 
-## Wheel entries, clockwise from the top. (Phase 3 adds Prime.)
-const COMMANDS: Array[StringName] = [&"follow", &"assist", &"hold"]
-const LABELS: Array[String] = ["Follow me", "Attack!", "Hold here"]
+## Wheel entries, clockwise from the top.
+const COMMANDS: Array[StringName] = [&"follow", &"assist", &"hold", &"prime"]
+const LABELS: Array[String] = ["Follow me", "Attack!", "Hold here", "Cast first"]
 
 var slot: int = 0
 var is_open: bool = false

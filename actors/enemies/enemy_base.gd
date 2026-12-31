@@ -6,6 +6,7 @@ extends CharacterBody3D
 signal state_changed(state: StringName)
 
 const COLOR_HURT: Color = Color(1.0, 0.95, 0.9)
+const COLOR_BURN: Color = Color(1.0, 0.45, 0.1)
 const GRAVITY: float = 22.0
 const KNOCKBACK_FRICTION: float = 14.0
 
@@ -14,6 +15,11 @@ const KNOCKBACK_FRICTION: float = 14.0
 ## Hero this enemy is fighting, or null.
 var target: Protagonist
 var home: Transform3D
+var status: EnemyStatus = EnemyStatus.new()
+## Extra velocity for this tick only (Gravity Pull, Tether Beam).
+var external_velocity: Vector3 = Vector3.ZERO
+## Being thrown by a Comet Sling, which moves it instead.
+var is_flung: bool = false
 
 var _hit_stop: float = 0.0
 
@@ -51,10 +57,24 @@ func _physics_process(delta: float) -> void:
 		if _hit_stop <= 0.0:
 			visual.set_frozen(false)
 		return
+	if status.tick(delta) > 0 and not is_dead():
+		_take_burn()
+	if is_flung:
+		return
 	if target != null and target.is_downed():
 		target = null
 	state_machine.physics_update(delta)
 	visual.set_locomotion(Vector2(velocity.x, velocity.z).length(), maxf(data.move_speed, 0.1))
+
+
+## Living enemies within [param radius] of [param point].
+static func within(tree: SceneTree, point: Vector3, radius: float) -> Array[EnemyBase]:
+	var out: Array[EnemyBase] = []
+	for node: Node in tree.get_nodes_in_group(&"enemies"):
+		var enemy: EnemyBase = node as EnemyBase
+		if enemy != null and not enemy.is_dead() and enemy.global_position.distance_to(point) <= radius:
+			out.append(enemy)
+	return out
 
 
 func is_dead() -> bool:
@@ -88,12 +108,17 @@ func face_towards(direction: Vector3, delta: float) -> void:
 
 ## Applies planar motion toward [param planar] plus gravity.
 func move_body(planar: Vector3, delta: float, acceleration: float = KNOCKBACK_FRICTION) -> void:
-	var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z).move_toward(planar, acceleration * delta)
+	var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z).move_toward(
+			planar * status.speed_mult, acceleration * delta)
 	velocity = Vector3(flat.x, -0.1 if is_on_floor() else velocity.y - GRAVITY * delta, flat.z)
 	if data.stationary:
 		velocity.x = 0.0
 		velocity.z = 0.0
+		external_velocity = Vector3.ZERO
+	velocity += external_velocity
 	move_and_slide()
+	velocity -= external_velocity
+	external_velocity = Vector3.ZERO
 
 
 ## Turns the enemy on (alive) or off (defeated, waiting to respawn or vanish).
@@ -113,6 +138,7 @@ func kill() -> void:
 func _resolve_hit(info: DamageInfo) -> DamageInfo.Result:
 	if is_dead():
 		return DamageInfo.Result.IGNORED
+	info.amount = roundi(info.amount * data.weaknesses.get(info.type, 1.0))
 	health.apply_damage(info)
 	visual.flash(COLOR_HURT, 0.2)
 	_freeze()
@@ -127,6 +153,16 @@ func _resolve_hit(info: DamageInfo) -> DamageInfo.Result:
 	elif state_machine.current_name() == &"Idle":
 		state_machine.transition_to(&"Alert")
 	return DamageInfo.Result.HIT
+
+
+func _take_burn() -> void:
+	var info: DamageInfo = DamageInfo.new()
+	info.amount = 1
+	info.type = DamageInfo.DamageType.FIRE
+	health.apply_damage(info)
+	visual.flash(COLOR_BURN, 0.4)
+	if is_dead():
+		state_machine.transition_to(&"Dead")
 
 
 func _on_hit_landed(_hurtbox: Hurtbox, info: DamageInfo) -> void:

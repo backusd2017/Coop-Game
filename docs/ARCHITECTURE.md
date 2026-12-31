@@ -126,7 +126,7 @@ Main (Node)                                   main/main.gd
 ├── ViewportManager (Control, full rect)      main/viewport_manager.gd
 │   ├── PaneA (Control)                       main/player_pane.gd  [slot 0 / solo]
 │   │   ├── SubViewportContainer              stretch=true, mouse_filter=IGNORE,
-│   │   │   │                                 (P3) material = dread/dread_post.gdshader
+│   │   │   │                                 material = dread/dread_post.gdshader (DreadPostFx)
 │   │   │   └── SubViewport                   ← owns the shared World3D
 │   │   │       ├── WorldHost (Node3D)
 │   │   │       │   ├── ZoneSlot (Node3D)     ← SceneManager instances zones here
@@ -284,7 +284,7 @@ sequenceDiagram
    if the character you left is standing on a `HoldPoint` (pressure plate, lantern pedestal) it
    enters `HOLD_POSITION` instead.
 3. Pane A's `PlayerCamera` re-targets with a 0.35 s positional blend (time never stops).
-4. (P3) Pane A's post-process + `cull_mask` switch to the new character's Dread & Veil state.
+4. Pane A's post-process + `cull_mask` switch to the new character's Dread & Veil state.
 5. `Events.active_character_swapped(slot, character)` + a toast ("Now playing as Sable").
 
 ---
@@ -416,7 +416,7 @@ interactions). Parrying is part of `Shield`. The rest arrive with their phase. P
   (`Session.RESCUE_WINDOW_S`). If it can't, control auto-swaps to the partner; pressing swap does it
   at once. The player then revives their old hero by hand.
 - Both downed → `Events.party_wiped` → Main fades out, reloads the zone, restores both heroes at its
-  default spawn. (Phase 3: the last activated Sanctuary Lantern instead, with Dread reset.)
+  default spawn. If a Sanctuary Lantern was used, that is the spawn (`SceneManager.checkpoint`). Dread is reset.
 - `HeroCombat` (`%Combat`) owns taking hits, guard age, hit-stop, 0.7 s of mercy after being hurt,
   and reviving. Reviving outranks other prompts in reach (`Interactable.priority`).
 
@@ -530,10 +530,15 @@ var dread_inflicted: float      # eldritch attacks raise target Dread
 `CompanionPlanner` (pure, unit tested) picks an activity; `CompanionFighter` handles targets, guarding
 and swings; `NavSteering` follows the zone's navmesh (straight lines where there is none).
 
-> **Phase 2 scope:** Follow, AssistCombat (melee for both heroes), HoldPosition, Regroup,
+> **Current scope:** Follow, AssistCombat (melee for both heroes), HoldPosition, Regroup,
 > RevivePartner and Idle. It only joins fights that have started (an enemy is engaged, or the leader
-> locked onto it) unless ordered to attack, and returns to Follow as soon as no enemy is left. Spell
-> behaviours below arrive in Phase 3; until then a **tap toggles follow / hold**.
+> locked onto it) unless ordered to attack, and returns to Follow as soon as no enemy is left.
+> Both cast spells only when ordered (`CompanionMage`): using them on its own in a fight, and the Dread
+> budget below, are not built yet.
+>
+> **Synergy choice:** the partner casts whichever of its spells combines with the leader's active spell
+> (or, if none is out, the leader's selected one). Spells too brief to go first (`SpellData.can_prime =
+> false`: Flame, Gravity) make it wait up to 6 s for the leader's half instead.
 
 ```mermaid
 stateDiagram-v2
@@ -545,7 +550,7 @@ stateDiagram-v2
   Follow --> PrimeSynergy: Synergy! (no partner spell up)
   AssistCombat --> PrimeSynergy: Synergy!
   Follow --> DetonateSynergy: Synergy! (partner spell up)
-  PrimeSynergy --> Follow: primer cast / timeout 6 s
+  PrimeSynergy --> Follow: spell cast / timeout 6 s
   DetonateSynergy --> Follow: complement cast
   Follow --> Regroup: > 25 m from leader or off-navmesh 3 s
   Regroup --> Follow
@@ -635,12 +640,18 @@ class_name SpellData extends Resource
 | Spectral Flame | Sable | +6 Dread | Fast projectile, burn DoT, ×2 vs thorn/bramble. | Complement → Banishing Nova |
 | Gravity Pull | Sable | +10 Dread | 1.5 s singularity pulling enemies/objects; grounds fliers. | Complement → Comet Sling |
 
+- **Aiming:** humans aim where the camera looks (or at the lock-on target); `SpellCaster.ground_point` clamps
+  to range and pulls back from drops. `SpellAimMarker` shows the spot on the hero's private layer.
+- **`HeroMagic`** (component) ticks selection, cooldowns, Lumen and Dread for its hero.
+- Recasting a spell replaces its previous entity. Going down or changing zone ends all of them.
+
 ### 12.2 Synergy resolution
 - `SynergyRecipe` (Resource): `tag_a`, `tag_b` (unordered), `result_scene`, `require_different_casters`
   (true for the slice — synergy is about *two* heroes), `consume: Both | PrimerOnly`.
 - `SynergyResolver` (static class, recipes preloaded from `data/synergies/`): when a spell entity
   overlaps or is hit by another spell entity, it calls
   `SynergyResolver.try_resolve(a, b) -> bool`. Lookup is keyed by the sorted tag pair.
+- `link_range_m` > 0 lets a pair combine at a distance instead of touching (Anchor + Rift, 14 m).
 - On success: consume entities, spawn result at the primer's position, emit
   `Events.synergy_triggered(recipe_id, position, casters)`, rumble both pads, brief chord SFX.
 
@@ -720,7 +731,8 @@ Both realms coexist in the single world. The **Storybook Realm** is what everyon
 
   Stabilization sources (any → stabilized): Veil Lantern beam focused on it, a Light Anchor
   within 3 m, a linked `PressurePlate`, a Reality Bridge touching it, or a permanent WorldState
-  flag. Losing all sources → 0.75 s flicker warning → `HIDDEN`.
+  flag. Losing all sources → 0.75 s flicker warning (`FADING`, still
+  solid) → `HIDDEN`. Anchor glow, lantern beam and bridge are all `VeilStabilizer` shapes (sphere, cone, box).
 - **`RENDER_STORYBOOK_VEILABLE`**: illusions that *disappear* under Veil sight (a painted wall
   hiding a passage).
 - **Asynchronous co-op:** the sighted player sees the true path; the crosser sees only shimmer
@@ -729,7 +741,8 @@ Both realms coexist in the single world. The **Storybook Realm** is what everyon
 - **Leak rules (important):** meshes on any non-`STORYBOOK` layer must have
   `cast_shadow = OFF` and `gi_mode = DISABLED`, and are never baked into lightmaps/VoxelGI —
   otherwise their shadows/bounce light would reveal them to cameras that can't see them.
-  `VisualRoot.apply_render_layers()` enforces this for swapped-in models.
+  `RenderLayerTag` enforces this for scenery and `VisualRoot.apply_render_layers()` for swapped-in models;
+  `test_phase3_veil.gd` scans every test room.
 
 ---
 
@@ -784,7 +797,8 @@ Recomputed on `sight_changed`, `tier_changed`, and camera re-target. Lights keep
 
 ### 15.4 Groups
 `protagonists`, `enemies`, `npcs`, `lock_on_targets`, `interactables`, `spell_entities`,
-`veil_objects`, `spawn_points`, `sanctuary_lanterns`, `hold_points`, `persistent`.
+`veil_objects`, `veil_stabilizers`, `void_barriers`, `light_sources`, `tetherable`, `hostile_projectiles`,
+`spawn_points`, `sanctuary_lanterns`, `hold_points`, `persistent`.
 
 ### 15.5 Execution order (`process_physics_priority`, lower runs first)
 

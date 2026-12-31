@@ -1,7 +1,7 @@
 class_name PlayerPane
 extends Control
 ## One player's screen region: SubViewportContainer → SubViewport (camera rig) + HUD overlay
-## (ARCHITECTURE §4). The container's material is where the per-pane Dread shader goes (P3).
+## (ARCHITECTURE §4). [DreadPostFx] draws the per-pane Dread shader on the container.
 
 @onready var container: SubViewportContainer = %SubViewportContainer
 @onready var sub_viewport: SubViewport = %SubViewport
@@ -14,6 +14,10 @@ func _ready() -> void:
 	container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# The world inside must pause with the game even though the UI around it doesn't.
 	sub_viewport.process_mode = Node.PROCESS_MODE_PAUSABLE
+	var post_fx: DreadPostFx = DreadPostFx.new()
+	post_fx.container = container
+	post_fx.camera = camera
+	add_child(post_fx)
 	apply_render_settings()
 	Settings.setting_changed.connect(_on_setting_changed)
 

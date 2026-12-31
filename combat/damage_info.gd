@@ -7,6 +7,8 @@ enum Faction { PLAYER, ENEMY, NEUTRAL }
 ## What the defender did with the hit.
 enum Result { IGNORED, BLOCKED, PARRIED, HIT }
 
+static var _next_hit_id: int = 1
+
 ## Quarter-hearts for protagonists, HP for enemies.
 var amount: int = 0
 var type: DamageType = DamageType.PHYSICAL
@@ -24,6 +26,12 @@ var dread_inflicted: float = 0.0
 var hit_id: int = 0
 ## Filled in by the defender.
 var result: Result = Result.IGNORED
+
+
+## A fresh id for one swing, spell or blast.
+static func new_hit_id() -> int:
+	_next_hit_id += 1
+	return _next_hit_id
 
 
 ## Independent copy, so each victim of a swing gets its own knockback and result.

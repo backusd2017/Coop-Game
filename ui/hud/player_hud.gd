@@ -1,7 +1,7 @@
 class_name PlayerHUD
 extends Control
 ## Per-pane HUD overlay (ARCHITECTURE §21). Sits beside the SubViewportContainer, so the
-## Dread post-process never distorts it. Shows hearts, prompts, lock-on letterbox bars, the
+## Dread post-process never distorts it. Shows hearts, magic, prompts, lock-on letterbox bars, the
 ## command wheel and (solo) the partner's status.
 
 const MARGIN_PX: int = 18
@@ -26,6 +26,7 @@ var _prompt_bar: ProgressBar
 var _bars: Array[ColorRect] = []
 var _letterbox: float = 0.0
 var _wheel: CommandWheelView
+var _magic: MagicPanel
 
 
 func _ready() -> void:
@@ -56,6 +57,7 @@ func show_character(hero: Protagonist, slot: int) -> void:
 	_slot = slot
 	_hearts.visible = hero != null
 	_prompt_box.visible = false
+	_magic.show_hero(hero, slot)
 	if hero == null:
 		_name_label.text = "P%d" % (slot + 1)
 		return
@@ -157,6 +159,8 @@ func _build() -> void:
 	_prompt_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_prompt_box.add_child(_prompt_bar)
 
+	_magic = MagicPanel.new()
+	add_child(_magic)
 	_wheel = CommandWheelView.new()
 	add_child(_wheel)
 

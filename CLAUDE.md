@@ -16,8 +16,8 @@ Read this file first. Then read `docs/ARCHITECTURE.md` before touching gameplay 
 |------|-------|--------|
 | 0 | Architecture, conventions, plan (this doc + `docs/`) | ✅ Done |
 | 1 | Core project, viewport manager (split/solo), dual-controller input, swap, movement + camera | ✅ Done |
-| 2 | Lock-on, melee/shield/dodge, enemy dummy, AI companion | ✅ Done — awaiting playtest feedback & approval |
-| 3 | Magic, Dread, synergies, Veil layers | ⏳ |
+| 2 | Lock-on, melee/shield/dodge, enemy dummy, AI companion | ✅ Done |
+| 3 | Magic, Dread, synergies, Veil layers | ✅ Done — awaiting playtest feedback & approval |
 | 4 | WorldState, zones, dialogue, inventory | ⏳ |
 | 5 | Vertical slice: Bramblewick Clearing + Root-Chapel | ⏳ |
 
@@ -47,13 +47,14 @@ godot --path . --editor
 godot --path .
 
 # Run a specific test room
-godot --path . res://tests/scenes/test_room_phase2.tscn
+godot --path . res://tests/scenes/test_room_phase3.tscn
 
 # Headless import / parse check (catches script errors without a window)
 godot --headless --path . --import --quit
 
 # All tests (GUT): unit + integration, dirs from .gutconfig.json
 godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json
+# (add --fixed-fps 60 to run them in simulated time, many times faster)
 
 # Boot the game headless for a few seconds (catches runtime script errors)
 godot --headless --path . --quit-after 300
@@ -61,21 +62,21 @@ godot --headless --path . --quit-after 300
 
 Tests live in `tests/unit/` (pure logic) and `tests/integration/` (boots `main.tscn` and drives it
 with simulated input via `Input.action_press` / `Input.parse_input_event`; shared setup and helpers
-are in `phase1_test_base.gd` / `phase2_test_base.gd`).
+are in `phase1_test_base.gd` … `phase3_test_base.gd`).
 
 In the editor: **F5** runs `main/main.tscn`; **F6** runs the open scene (each test room is
 self-contained and spawns its own party + viewport manager).
 
 ### Debug keys (debug builds only, `OS.is_debug_build()`)
 
-F1–F3 and F7 work now; the others arrive with the phase that adds their system.
+F1–F7 work now; the others arrive with the phase that adds their system.
 
 | Key | Effect |
 |-----|--------|
 | F1 | Toggle split orientation (side-by-side ↔ stacked) |
 | F2 | Force-join P2 on the next unassigned gamepad / force-leave P2 |
 | F3 | Debug overlay (states, intents, dread, lock-on, device map) |
-| F4 / F5 | Dread +10 / −10 on the character the focused pane views |
+| F4 / F5 | Dread +10 / −10 on the character the first pane views |
 | F6 | Toggle Veil sight on that character |
 | F7 | Kill all enemies in zone |
 | F8 | Grant all items & spells |
@@ -203,10 +204,10 @@ detected pad (Xbox / PlayStation / Switch Pro).
 | `context_action` | East (B / ○) | Ctrl | Talk/Open/Push/Climb; else roll; locked-on + dir → side-hop / backflip |
 | `attack` | West (X / □) | LMB | Tap = 3-hit combo; hold ≥0.6 s = charge spin |
 | `cast_spell` | North (Y / △) | E | Cast selected spell |
-| `use_item` | L3 | F | Use selected quick item (e.g. Veil Lantern) |
+| `use_item` | L3 | F | Use selected quick item (Phase 3: raise / lower Wren's Veil Lantern) |
 | `lock_on` | LT / L2 | Q or MMB | Lock-on (hold or toggle — setting) |
 | `shield` | RT / R2 | RMB | Hold to block; early raise = parry |
-| `companion_command` | LB / L1 | G | Solo: tap = follow/hold (Phase 3: Synergy!), hold = command wheel. Co-op: ping |
+| `companion_command` | LB / L1 | G | Solo: tap = Synergy! (partner casts the matching spell), hold = command wheel. Co-op: ping |
 | `swap_character` | RB / R1 | Tab | Solo only: instant control swap |
 | `spell_next` / `spell_prev` | D-pad → / ← | Wheel ↓ / ↑ (1–3 direct) | Cycle spells |
 | `item_next` / `item_prev` | D-pad ↓ / ↑ | R | Cycle quick items |

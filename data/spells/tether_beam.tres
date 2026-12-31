@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://magic/spells/tether_beam.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"tether_beam"
+display_name = "Tether Beam"
+school = 0
+tags = Array[StringName]([&"tether"])
+color = Color(1, 1, 0.9, 1)
+entity_scene = ExtResource("2")
+cast_hook = &"cast_channel"
+lumen_cost = 10.0
+lumen_per_s = 5.0
+cooldown_s = 1.0
+max_range_m = 14.0
+channeled = true
+ground_targeted = false

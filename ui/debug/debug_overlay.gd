@@ -43,8 +43,9 @@ func _process(_delta: float) -> void:
 	for hero: Protagonist in Session.party:
 		var driver: String = ("P%d" % (hero.controller_slot + 1) if hero.is_human_controlled()
 				else "AI (%s)" % hero.companion_brain.mode_label())
-		lines.append("%s  [%s]  %s  %.1f m/s  hp=%d  floor=%s  iframes=%s  lock=%s" % [
+		lines.append("%s  [%s]  %s  %.1f m/s  hp=%d  dread=%d (T%d)  lumen=%d  veil=%s  floor=%s  iframes=%s  lock=%s" % [
 				hero.display_name(), driver, hero.state_machine.current_name(),
-				hero.planar_speed(), hero.health.current, hero.is_on_floor(), hero.invulnerable,
+				hero.planar_speed(), hero.health.current, roundi(hero.dread.value), hero.dread.tier,
+				roundi(hero.lumen.value), hero.veil_vision.has_sight, hero.is_on_floor(), hero.invulnerable,
 				hero.lock_on.target.owner.name if hero.lock_on.target != null else "—"])
 	_label.text = "\n".join(lines)

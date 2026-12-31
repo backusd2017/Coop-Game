@@ -11,19 +11,22 @@ const SLOT_ACTIONS: Array[StringName] = [
 	&"camera_left", &"camera_right", &"camera_up", &"camera_down",
 	&"jump", &"context_action", &"attack", &"cast_spell", &"use_item",
 	&"lock_on", &"shield", &"companion_command", &"swap_character",
-	&"spell_next", &"spell_prev", &"item_next", &"item_prev",
+	&"spell_next", &"spell_prev", &"spell_1", &"spell_2", &"spell_3", &"item_next", &"item_prev",
 	&"camera_reset", &"pause", &"inventory",
 ]
 
 ## Button-like actions mirrored into a character's [CharacterIntent] every physics tick.
 const CHARACTER_BUTTONS: Array[StringName] = [
 	&"jump", &"context_action", &"attack", &"cast_spell", &"use_item", &"lock_on", &"shield",
-	&"spell_next", &"spell_prev", &"item_next", &"item_prev",
+	&"spell_next", &"spell_prev", &"spell_1", &"spell_2", &"spell_3", &"item_next", &"item_prev",
 ]
+## Buttons that may be a mouse wheel, whose press and release land in the same frame.
+const WHEEL_BUTTONS: Array[StringName] = [&"spell_next", &"spell_prev"]
 
 ## Global (not per-slot) debug actions, active in debug builds only.
 const DEBUG_ACTIONS: Array[StringName] = [
 	&"debug_split", &"debug_force_join", &"debug_overlay", &"debug_kill_enemies",
+	&"debug_dread_up", &"debug_dread_down", &"debug_veil_sight",
 ]
 
 

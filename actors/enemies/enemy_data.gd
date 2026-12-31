@@ -11,6 +11,8 @@ extends Resource
 @export var stagger_s: float = 0.7
 ## Seconds after defeat before it returns; 0 = stays gone.
 @export var respawn_s: float = 0.0
+## Damage multiplier per damage type (missing = 1).
+@export var weaknesses: Dictionary[DamageInfo.DamageType, float] = {}
 
 @export_group("Movement")
 ## Stationary enemies turn to face you but never walk or get pushed.

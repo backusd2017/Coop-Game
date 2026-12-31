@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://dread/sanctuary_lantern.gd" id="1"]
+[ext_resource type="Script" path="res://components/interactable.gd" id="2"]
+[ext_resource type="Script" path="res://world/spawn_point.gd" id="3"]
+[ext_resource type="Material" path="res://core/visual/greybox/lantern_amber.tres" id="4"]
+[ext_resource type="Material" path="res://core/visual/greybox/grid_wall.tres" id="5"]
+
+[sub_resource type="CylinderShape3D" id="Shape"]
+height = 2.4
+radius = 0.3
+
+[sub_resource type="CylinderMesh" id="Post"]
+top_radius = 0.12
+bottom_radius = 0.25
+height = 1.9
+
+[sub_resource type="SphereMesh" id="Glow"]
+radius = 0.32
+height = 0.64
+
+[node name="SanctuaryLantern" type="StaticBody3D"]
+collision_mask = 0
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.2, 0)
+shape = SubResource("Shape")
+
+[node name="Post" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.95, 0)
+mesh = SubResource("Post")
+surface_material_override/0 = ExtResource("5")
+
+[node name="Glow" type="MeshInstance3D" parent="."]
+position = Vector3(0, 2.15, 0)
+cast_shadow = 0
+mesh = SubResource("Glow")
+surface_material_override/0 = ExtResource("4")
+
+[node name="Light" type="OmniLight3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 2.2, 0)
+light_color = Color(1, 0.72, 0.35, 1)
+light_energy = 1.2
+omni_range = 7.0
+
+[node name="Interactable" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2")
+prompt = "Rest at the lantern"
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 0.05, 1.6)
+script = ExtResource("3")

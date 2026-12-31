@@ -27,6 +27,17 @@
 [ext_resource type="Script" path="res://components/lock_on_reticle.gd" id="25_reticle"]
 [ext_resource type="Script" path="res://components/interaction_sensor.gd" id="26_sensor"]
 [ext_resource type="Script" path="res://components/revive_zone.gd" id="27_revive"]
+[ext_resource type="Script" path="res://actors/protagonist/states/cast.gd" id="p3_Cast"]
+[ext_resource type="Script" path="res://actors/protagonist/states/lantern.gd" id="p3_Lantern"]
+[ext_resource type="Script" path="res://actors/protagonist/hero_magic.gd" id="p3_Magic"]
+[ext_resource type="Script" path="res://components/lumen_component.gd" id="p3_Lumen"]
+[ext_resource type="Script" path="res://dread/dread_component.gd" id="p3_Dread"]
+[ext_resource type="Script" path="res://magic/spell_caster.gd" id="p3_Spells"]
+[ext_resource type="Script" path="res://veil/veil_vision.gd" id="p3_VeilVision"]
+[ext_resource type="Script" path="res://veil/veil_lantern.gd" id="p3_VeilLantern"]
+[ext_resource type="Script" path="res://veil/veil_stabilizer.gd" id="p3_Stabilizer"]
+[ext_resource type="Script" path="res://magic/spell_aim_marker.gd" id="p3_AimMarker"]
+[ext_resource type="Resource" path="res://data/config/dread_config.tres" id="p3_config"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -35,6 +46,19 @@ height = 1.7
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_body"]
 radius = 0.33
 height = 1.62
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_beam"]
+top_radius = 0.06
+bottom_radius = 2.3
+height = 10.0
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="StandardMaterial3D" id="Material_beam"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.8, 0.45, 0.1)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_nose"]
 top_radius = 0.0
@@ -208,6 +232,61 @@ unique_name_in_owner = true
 path_desired_distance = 0.6
 path_height_offset = 0.4
 target_desired_distance = 0.5
+[node name="Cast" type="Node" parent="StateMachine"]
+script = ExtResource("p3_Cast")
+
+[node name="Lantern" type="Node" parent="StateMachine"]
+script = ExtResource("p3_Lantern")
+
+[node name="Magic" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("p3_Magic")
+
+[node name="Lumen" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("p3_Lumen")
+
+[node name="Dread" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("p3_Dread")
+config = ExtResource("p3_config")
+
+[node name="Spells" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("p3_Spells")
+
+[node name="VeilVision" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("p3_VeilVision")
+
+[node name="VeilLantern" type="Node3D" parent="."]
+unique_name_in_owner = true
+position = Vector3(0, 1.2, -0.45)
+script = ExtResource("p3_VeilLantern")
+
+[node name="Stabilizer" type="Node3D" parent="VeilLantern"]
+script = ExtResource("p3_Stabilizer")
+shape = 1
+
+[node name="Beam" type="Node3D" parent="VeilLantern"]
+
+[node name="Cone" type="MeshInstance3D" parent="VeilLantern/Beam"]
+position = Vector3(0, 0, -5)
+rotation = Vector3(1.5708, 0, 0)
+cast_shadow = 0
+mesh = SubResource("CylinderMesh_beam")
+surface_material_override/0 = SubResource("Material_beam")
+
+[node name="Light" type="SpotLight3D" parent="VeilLantern/Beam"]
+light_color = Color(1, 0.8, 0.5, 1)
+light_energy = 4.0
+spot_range = 11.0
+spot_angle = 16.0
+
+[node name="AimMarker" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("p3_AimMarker")
+
 [node name="LedgeProbe" type="Node3D" parent="."]
 unique_name_in_owner = true
 position = Vector3(0, 0.1, 0)

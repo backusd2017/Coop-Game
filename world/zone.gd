@@ -7,7 +7,7 @@ extends Node3D
 
 @export var zone_id: StringName = &""
 @export var default_spawn: StringName = &"start"
-## Characters falling below this height are returned to the default spawn.
+## Characters falling below this height are returned to the last lantern or the default spawn.
 @export var kill_y: float = -30.0
 ## Optional navmesh for AI, baked when the zone loads if it wasn't baked in the editor.
 @export var navigation: NavigationRegion3D
@@ -25,7 +25,7 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	for hero: Protagonist in Session.party:
 		if hero.global_position.y < kill_y:
-			var spawn: SpawnPoint = find_spawn(default_spawn)
+			var spawn: SpawnPoint = find_spawn(SceneManager.respawn_id())
 			if spawn != null:
 				hero.teleport(spawn.get_spawn_transform(0 if hero == Session.get_controlled(0) else 1))
 

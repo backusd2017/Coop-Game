@@ -3,11 +3,12 @@ extends Node
 ## persistent party, wires controllers to cameras, loads the first zone and routes UI signals.
 
 ## Zone loaded at startup (unless a test room was launched directly with F6).
-@export_file("*.tscn") var default_zone: String = "res://tests/scenes/test_room_phase2.tscn"
+@export_file("*.tscn") var default_zone: String = "res://tests/scenes/test_room_phase3.tscn"
 @export var wren_scene: PackedScene
 @export var sable_scene: PackedScene
 
 const WIPE_FADE_S: float = 0.8
+const DEBUG_DREAD_STEP: float = 10.0
 
 var _party: Array[Protagonist] = []
 
@@ -74,7 +75,21 @@ func _process(_delta: float) -> void:
 	if InputManager.is_debug_just_pressed(&"debug_kill_enemies"):
 		for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):
 			(enemy as EnemyBase).kill()
+	_apply_dread_debug_keys()
 	_refresh_partner_status()
+
+
+## F4 / F5 / F6: Dread up, Dread down and Veil sight for the hero in the first pane.
+func _apply_dread_debug_keys() -> void:
+	var hero: Protagonist = Session.get_controlled(0)
+	if hero == null:
+		return
+	if InputManager.is_debug_just_pressed(&"debug_dread_up"):
+		hero.dread.add(DEBUG_DREAD_STEP)
+	if InputManager.is_debug_just_pressed(&"debug_dread_down"):
+		hero.dread.reduce(DEBUG_DREAD_STEP)
+	if InputManager.is_debug_just_pressed(&"debug_veil_sight"):
+		hero.veil_vision.set_source(&"debug", not hero.veil_vision.has_source(&"debug"))
 
 
 func _toggle_split_orientation() -> void:
@@ -98,7 +113,7 @@ func _refresh_huds() -> void:
 		if Session.is_coop():
 			pane.hud.show_hint("")
 		else:
-			pane.hud.show_hint("RB / Tab: swap hero   ·   LB / G: follow/hold (hold for commands)")
+			pane.hud.show_hint("RB / Tab: swap hero   ·   LB / G: Synergy! (hold for commands)")
 
 
 func _refresh_partner_status() -> void:

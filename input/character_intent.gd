@@ -8,7 +8,7 @@ extends RefCounted
 
 ## Desired planar movement in world space. Length 0..1 (analog).
 var move_world: Vector3 = Vector3.ZERO
-## World-space point the driver is aiming at (spells, tether). Phase 3.
+## World-space point the driver is aiming at (spells, Veil Lantern).
 var aim_point: Vector3 = Vector3.ZERO
 
 ## Direction the driver is looking, for choosing lock-on targets.

@@ -144,13 +144,13 @@ func test_companion_regroups_when_far_behind() -> void:
 	assert_lt(sable.global_position.distance_to(wren.global_position), 5.0, "Sable teleported to Wren")
 
 
-func test_companion_hold_toggle() -> void:
-	Session.companion_command(0)
+func test_companion_hold_and_follow_orders() -> void:
+	sable.companion_brain.hold()
 	assert_eq(sable.companion_brain.mode, CompanionBrain.Mode.HOLD)
 	var held_at: Vector3 = sable.global_position
 	_hold(&"move_forward")
 	await wait_seconds(0.6)
 	_release(&"move_forward")
 	assert_lt(sable.global_position.distance_to(held_at), 0.3, "holding companion stays put")
-	Session.companion_command(0)
+	Session.companion_order(&"follow")
 	assert_eq(sable.companion_brain.mode, CompanionBrain.Mode.FOLLOW)

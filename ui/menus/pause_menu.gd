@@ -2,10 +2,15 @@ class_name PauseMenu
 extends Control
 ## Global pause menu (ARCHITECTURE §21). Pausing is global; any device can navigate (ui_*).
 
+## Choices the "Dread effects" button steps through.
+const FX_LEVELS: Array[float] = [1.0, 0.5, 0.0]
+
 var _opened_frame: int = -1
 var _resume_button: Button
 var _split_button: Button
 var _lock_button: Button
+var _fx_button: Button
+var _distortion_button: Button
 var _leave_button: Button
 var _quit_button: Button
 var _title: Label
@@ -61,6 +66,10 @@ func _refresh() -> void:
 	_leave_button.visible = Session.is_coop()
 	var toggle: bool = Settings.get_value(&"lock_on_mode") == Settings.LockOnMode.TOGGLE
 	_lock_button.text = "Lock-on: %s" % ("Press to toggle" if toggle else "Hold the button")
+	var fx: float = Settings.get_value(&"dread_fx_intensity")
+	_fx_button.text = "Dread screen effects: %s" % ("Off" if fx <= 0.0 else "%d%%" % roundi(fx * 100.0))
+	var reduced: bool = Settings.get_value(&"reduce_distortion")
+	_distortion_button.text = "Screen warping: %s" % ("Off" if reduced else "On")
 
 
 func _on_split_pressed() -> void:
@@ -74,6 +83,18 @@ func _on_lock_pressed() -> void:
 	var toggle: bool = Settings.get_value(&"lock_on_mode") == Settings.LockOnMode.TOGGLE
 	Settings.set_value(&"lock_on_mode",
 			Settings.LockOnMode.HOLD if toggle else Settings.LockOnMode.TOGGLE)
+	_refresh()
+
+
+func _on_fx_pressed() -> void:
+	var fx: float = Settings.get_value(&"dread_fx_intensity")
+	Settings.set_value(&"dread_fx_intensity", FX_LEVELS[(FX_LEVELS.find(fx) + 1) % FX_LEVELS.size()])
+	_refresh()
+
+
+func _on_distortion_pressed() -> void:
+	var reduced: bool = Settings.get_value(&"reduce_distortion")
+	Settings.set_value(&"reduce_distortion", not reduced)
 	_refresh()
 
 
@@ -110,6 +131,8 @@ func _build() -> void:
 	_resume_button = _add_button(column, "Resume", close)
 	_split_button = _add_button(column, "Split screen", _on_split_pressed)
 	_lock_button = _add_button(column, "Lock-on", _on_lock_pressed)
+	_fx_button = _add_button(column, "Dread screen effects", _on_fx_pressed)
+	_distortion_button = _add_button(column, "Screen warping", _on_distortion_pressed)
 	_leave_button = _add_button(column, "Leave game (Player 2)", _on_leave_pressed)
 	_quit_button = _add_button(column, "Quit to desktop", get_tree().quit)
 

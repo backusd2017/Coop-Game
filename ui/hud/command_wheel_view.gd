@@ -31,3 +31,7 @@ func _draw() -> void:
 		draw_circle(at, BADGE_PX, COLOR_PICKED if i == commands.selection else COLOR_IDLE)
 		draw_string(font, at + Vector2(-BADGE_PX, 7.0), CompanionCommandInput.LABELS[i],
 				HORIZONTAL_ALIGNMENT_CENTER, BADGE_PX * 2.0, 19)
+		var companion: Protagonist = Session.get_companion()
+		if CompanionCommandInput.COMMANDS[i] == &"prime" and companion != null:
+			draw_string(font, at + Vector2(-BADGE_PX, 26.0), companion.companion_brain.prime_spell_name(),
+					HORIZONTAL_ALIGNMENT_CENTER, BADGE_PX * 2.0, 13)

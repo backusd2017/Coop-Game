@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://magic/spells/tether_beam.gd" id="1"]
+[ext_resource type="Material" path="res://core/visual/greybox/spell_loom_gold.tres" id="2"]
+
+[sub_resource type="CapsuleShape3D" id="Shape"]
+radius = 0.3
+height = 1.0
+
+[sub_resource type="CylinderMesh" id="Beam"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 1.0
+
+[node name="TetherBeam" type="Area3D"]
+script = ExtResource("1")
+lifetime_s = 30.0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+rotation = Vector3(1.5708, 0, 0)
+shape = SubResource("Shape")
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+rotation = Vector3(1.5708, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Beam")
+surface_material_override/0 = ExtResource("2")

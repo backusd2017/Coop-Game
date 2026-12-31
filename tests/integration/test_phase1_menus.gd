@@ -75,11 +75,24 @@ func test_lock_on_mode_can_be_changed() -> void:
 	assert_eq(Settings.get_value(&"lock_on_mode"), Settings.LockOnMode.HOLD)
 
 
+func test_dread_effects_can_be_turned_down() -> void:
+	await _open_menu()
+	for i: int in 3:
+		await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	await _tap_pad(JOY_BUTTON_A)
+	assert_eq(Settings.get_value(&"dread_fx_intensity"), 0.5)
+	await _tap_pad(JOY_BUTTON_DPAD_DOWN)
+	await _tap_pad(JOY_BUTTON_A)
+	assert_true(Settings.get_value(&"reduce_distortion"))
+	Settings.set_value(&"dread_fx_intensity", 1.0)
+	Settings.set_value(&"reduce_distortion", false)
+
+
 func test_player_two_can_use_the_menu_to_leave() -> void:
 	Session.join(3)
 	menu.open(1)
 	await wait_process_frames(3)
-	for i: int in 3:  # past Split screen and Lock-on
+	for i: int in 5:  # past the settings
 		await _tap_pad(JOY_BUTTON_DPAD_DOWN, 3)
 	await _tap_pad(JOY_BUTTON_A, 3)
 	assert_eq(Session.mode, Session.Mode.SOLO, "Leave game (Player 2) works from Player 2's pad")

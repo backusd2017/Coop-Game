@@ -21,6 +21,8 @@ const HOOK_FALLBACKS: Dictionary[StringName, Array] = {
 	&"knockback": [&"hurt"], &"downed": [&"hurt"],
 	&"charge_loop": [&"shield_hold"], &"shield_raise": [&"shield_hold"],
 	&"shield_impact": [&"hurt"], &"parry": [&"shield_impact", &"hurt"],
+	&"cast_point": [&"attack_1"], &"cast_channel": [&"cast_point", &"attack_1"],
+	&"cast_release": [&"cast_point", &"attack_1"],
 	&"interact": [&"idle"], &"move": [&"idle"], &"alert": [&"idle"], &"telegraph": [&"idle"],
 	&"recover": [&"idle"], &"stagger": [&"hurt"], &"death": [&"hurt"],
 }
@@ -134,14 +136,7 @@ func get_socket(socket: StringName) -> Node3D:
 ## Storybook layer loses shadows and GI so it can't leak to cameras that can't see it.
 func apply_render_layers(mask: int) -> void:
 	render_layers = mask
-	var leaks_possible: bool = (mask & ~Layers.RENDER_STORYBOOK) != 0
-	for node: Node in find_children("*", "VisualInstance3D", true, false):
-		var instance: VisualInstance3D = node as VisualInstance3D
-		instance.layers = mask
-		var geometry: GeometryInstance3D = instance as GeometryInstance3D
-		if leaks_possible and geometry != null:
-			geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			geometry.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	RenderLayerTag.apply(self, mask)
 
 
 ## Tints the greybox model (meshes in group &"greybox_tint").

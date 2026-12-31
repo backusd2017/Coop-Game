@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="SynergyRecipe" format=3]
+
+[ext_resource type="Script" path="res://magic/synergy_recipe.gd" id="1"]
+[ext_resource type="PackedScene" path="res://magic/synergies/banishing_nova.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"banishing_nova"
+display_name = "Banishing Nova"
+tag_a = &"ward"
+tag_b = &"flame"
+result_scene = ExtResource("2")

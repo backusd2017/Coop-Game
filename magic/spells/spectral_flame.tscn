@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://magic/spells/spectral_flame.gd" id="1"]
+
+[sub_resource type="SphereShape3D" id="Shape"]
+radius = 0.35
+
+[sub_resource type="SphereMesh" id="Core"]
+radius = 0.2
+height = 0.4
+
+[sub_resource type="SphereMesh" id="Halo"]
+radius = 0.36
+height = 0.72
+
+[sub_resource type="StandardMaterial3D" id="Material"]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.8, 0.6, 1, 1)
+emission_enabled = true
+emission = Color(0.7, 0.4, 1, 1)
+emission_energy_multiplier = 2.5
+
+[sub_resource type="StandardMaterial3D" id="MaterialHalo"]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.45, 0.2, 0.75, 0.35)
+emission_enabled = true
+emission = Color(0.45, 0.2, 0.75, 1)
+emission_energy_multiplier = 1
+
+[node name="SpectralFlame" type="Area3D"]
+script = ExtResource("1")
+lifetime_s = 1.2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Core" type="MeshInstance3D" parent="Visual"]
+cast_shadow = 0
+mesh = SubResource("Core")
+surface_material_override/0 = SubResource("Material")
+
+[node name="Halo" type="MeshInstance3D" parent="Visual"]
+cast_shadow = 0
+mesh = SubResource("Halo")
+surface_material_override/0 = SubResource("MaterialHalo")
+
+[node name="Light" type="OmniLight3D" parent="Visual"]
+light_color = Color(0.7, 0.4, 1, 1)
+light_energy = 2.0
+omni_range = 4.0

@@ -69,7 +69,7 @@ func try_action() -> bool:
 	return false
 
 
-## The actions started by a press: jump, context (use or dodge) and attack.
+## The actions started by a press: jump, context (use or dodge), attack, spell and item.
 func try_button_action() -> bool:
 	if intent().consume(&"jump"):
 		transition_to(&"Jump")
@@ -77,6 +77,10 @@ func try_button_action() -> bool:
 		_use_or_dodge()
 	elif intent().consume(&"attack"):
 		transition_to(&"Attack")
+	elif intent().consume(&"cast_spell"):
+		return _try_cast()
+	elif intent().consume(&"use_item") and actor.veil_lantern.can_raise():
+		transition_to(&"Lantern")
 	else:
 		return false
 	return true
@@ -88,6 +92,14 @@ func start_dodge() -> void:
 	if actor.lock_on.is_engaged():
 		dodge = CombatRules.dodge_for(actor.intent.move_world, actor.forward())
 	transition_to(dodge, {&"direction": input_direction_or_forward()})
+
+
+func _try_cast() -> bool:
+	var spell: SpellData = actor.spells.try_begin()
+	if spell == null:
+		return false
+	transition_to(&"Cast", {&"spell": spell})
+	return true
 
 
 ## Things in reach win over dodging, except when steering a dodge while locked on.

@@ -117,32 +117,35 @@ an instant character swap.
 and a hidden realm only some eyes can see.
 
 ### Tasks
-- [ ] `SpellData`, `SpellCaster`, `SpellEntity` variants; Lumen component; aim point from camera ray
-- [ ] Six spells (Light Anchor, Kinetic Ward, Tether Beam, Rift Well, Spectral Flame, Gravity Pull)
-- [ ] `SynergyRecipe` data + `SynergyResolver`; Reality Bridge, Banishing Nova, Comet Sling
-- [ ] Companion `PrimeSynergy` / `DetonateSynergy` + "Synergy!" tap command
-- [ ] `DreadComponent` + `DreadConfig` (tiers, decay floors, Unmoored), `CorruptionVolume`,
+- [x] `SpellData`, `SpellCaster`, `SpellEntity` variants; Lumen component; aim point from camera ray
+- [x] Six spells (Light Anchor, Kinetic Ward, Tether Beam, Rift Well, Spectral Flame, Gravity Pull)
+- [x] `SynergyRecipe` data + `SynergyResolver`; Reality Bridge, Banishing Nova, Comet Sling
+- [x] Companion `PrimeSynergy` / `DetonateSynergy` + "Synergy!" tap command
+- [x] `DreadComponent` + `DreadConfig` (tiers, decay floors, Unmoored), `CorruptionVolume`,
       `SanctuaryLantern` (cleanse + checkpoint)
-- [ ] `dread_post.gdshader` on each pane; FX intensity + reduce-distortion settings; swap blend
-- [ ] `HallucinationDirector` + private-layer hallucination hazard; `DREAD_REVEAL` decor
-- [ ] `VeilVision` + camera cull-mask recompute; Veil Lantern (item ability, beam stabilizes)
-- [ ] `VeilObject` / `VeilPlatform` (HIDDEN ↔ STABILIZED, flicker, shimmer hint), `PressurePlate`,
+- [x] `dread_post.gdshader` on each pane; FX intensity + reduce-distortion settings; swap blend
+- [x] `HallucinationDirector` + private-layer hallucination hazard; `DREAD_REVEAL` decor
+- [x] `VeilVision` + camera cull-mask recompute; Veil Lantern (item ability, beam stabilizes)
+- [x] `VeilObject` / `VeilPlatform` (HIDDEN ↔ STABILIZED, flicker, shimmer hint), `PressurePlate`,
       `VoidBarrier`; `STORYBOOK_VEILABLE` illusion wall
-- [ ] Render-layer leak rules enforced in `VisualRoot.apply_render_layers()`
-- [ ] HUD: Dread jar, Lumen bar, spell selector + cooldown
-- [ ] `tests/scenes/test_room_phase3.tscn`: veil gap + plates, void barrier, corruption pool,
+- [x] Render-layer leak rules enforced in `VisualRoot.apply_render_layers()`
+- [x] HUD: Dread jar, Lumen bar, spell selector + cooldown
+- [x] `tests/scenes/test_room_phase3.tscn`: veil gap + plates, void barrier, corruption pool,
       lantern, target dummies
-- [ ] GUT: synergy lookup (order-independent), Dread tiers/decay floors, cull-mask computation,
+- [x] GUT: synergy lookup (order-independent), Dread tiers/decay floors, cull-mask computation,
       leak-rule scan of test scenes
 
 ### Manual test checklist
 - Cast all six spells; Lumen/Dread costs behave; Sable's power visibly grows with Dread
 - Ward + Flame → Banishing Nova breaks the barrier; Anchor + Rift → bridge you can walk on
+- Tether a crate or the sparring dummy + Gravity Pull → Comet Sling hurls it where Wren aims
 - Solo: "Synergy!" makes the AI prime / detonate correctly
 - Corruption pool raises Dread; FX ramp per tier; decay stops at tier floor; lantern cleanses
 - Co-op: P1 raises the Veil Lantern → only P1's pane shows hidden platforms; P2 sees shimmer only
   when stabilized and can walk on them
 - No hidden platform casts a visible shadow in the non-sighted pane
+- Raise the lantern, swap to Sable: Wren keeps holding it up while Sable crosses on the shimmer
+- Rest at the lantern, then let both heroes fall → the party returns there with Dread at 0
 
 ---
 

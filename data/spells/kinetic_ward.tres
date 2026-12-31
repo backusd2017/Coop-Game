@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpellData" format=3]
+
+[ext_resource type="Script" path="res://magic/spell_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://magic/spells/kinetic_ward.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"kinetic_ward"
+display_name = "Kinetic Ward"
+school = 0
+tags = Array[StringName]([&"ward"])
+color = Color(1, 0.8, 0.35, 1)
+entity_scene = ExtResource("2")
+cast_hook = &"cast_release"
+lumen_cost = 25.0
+cooldown_s = 4.0
+cast_time_s = 0.25
+max_range_m = 0.0

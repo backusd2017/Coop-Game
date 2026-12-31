@@ -8,8 +8,6 @@ signal hit_landed(hurtbox: Hurtbox, info: DamageInfo)
 
 const MAX_TARGETS: int = 16
 
-static var _next_hit_id: int = 1
-
 var _template: DamageInfo
 var _knockback: float = 0.0
 var _query: PhysicsShapeQueryParameters3D
@@ -19,8 +17,7 @@ var _offset: Vector3 = Vector3.ZERO
 ## Starts a swing described by [param step].
 func activate(step: AttackStep, source: Node3D, faction: DamageInfo.Faction) -> void:
 	_template = step.make_damage(source, faction)
-	_template.hit_id = _next_hit_id
-	_next_hit_id += 1
+	_template.hit_id = DamageInfo.new_hit_id()
 	_knockback = step.knockback
 	_offset = Vector3(0.0, step.hitbox_offset.y, 0.0) if step.spin_radius_m > 0.0 else step.hitbox_offset
 	_query = PhysicsShapeQueryParameters3D.new()
